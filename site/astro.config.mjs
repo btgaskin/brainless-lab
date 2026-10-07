@@ -6,6 +6,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import tailwindcss from '@tailwindcss/vite';
 import redirectDocuments from './src/integrations/redirect-documents';
+import reportDownloads from './src/integrations/report-downloads';
 
 // BrainlessLab docs + outputs site.
 // Math: remark-math (source) -> rehype-katex (render); KaTeX CSS is pulled in via
@@ -136,6 +137,8 @@ export default defineConfig({
           items: [
             { label: 'Create a reproducible profile', slug: 'tutorials/reproducible-profile' },
             { label: 'Compare conditions', slug: 'tutorials/compare-conditions' },
+            { label: 'Maintain an experiment workspace', slug: 'tutorials/experiment-workspace' },
+            { label: 'Share a report', slug: 'handbook/share-results' },
             { label: 'Choose an operation', slug: 'handbook/operations' },
             { label: 'Compare across four tasks', slug: 'benchmarks' },
             { label: 'Decode recorded activity', slug: 'benchmarks/probes/decoding' },
@@ -160,6 +163,7 @@ export default defineConfig({
             { label: 'Task contracts', slug: 'reference/core-catalog' },
             { label: 'Outcomes, calibration and uncertainty', slug: 'reference/analysis' },
             { label: 'Record format and inspection', slug: 'handbook/records-results' },
+            { label: 'Experiment reports', slug: 'reference/experiment-reports' },
             { label: 'Glossary', slug: 'glossary' },
           ],
         },
@@ -180,6 +184,7 @@ export default defineConfig({
             { label: 'Supported scope and qualification', slug: 'platform-limits' },
             { label: 'Research stages and evidence', slug: 'handbook/experiments-evidence' },
             { label: 'Accepted runs', slug: 'research/catalogue' },
+            { label: 'Published reports', link: '/reports/' },
           ],
         },
         {
@@ -202,5 +207,7 @@ export default defineConfig({
         },
       ],
     }),
+    // Keep standalone HTML downloads out of Pagefind's article catalogue.
+    reportDownloads(),
   ],
 });

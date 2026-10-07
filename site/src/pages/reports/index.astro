@@ -1,0 +1,81 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { latestReports, loadPublications, reportHref } from '../../lib/reports';
+const reports = latestReports(loadPublications());
+const filters = [
+  ['workspace', 'Workspace'], ['authors', 'Author'], ['tags', 'Tag'],
+  ['tasks', 'Task'], ['models', 'Model'], ['operations', 'Operation'],
+] as const;
+const values = (key: (typeof filters)[number][0]) => [...new Set(reports.flatMap((report) => key === 'workspace' ? [report.workspace] : report.article[key]))].sort();
+---
+<StarlightPage frontmatter={{ title: 'Experiment reports', description: 'Browse published BrainlessLab questions, findings and replication packages.', tableOfContents: false }}>
+  <p>Reports bring together related runs, analysis and interpretation. Each revision has an article and a downloadable replication package. Publication records maintainer acceptance; verification claims are stated separately.</p>
+  <p><a href="/tutorials/experiment-workspace/">Start an experiment workspace</a> · <a href="/handbook/share-results/">Share a report</a></p>
+  <section class="report-catalogue" data-report-catalogue aria-label="Find experiment reports">
+    {reports.length > 0 ? <>
+      <form class="report-filters" role="search" aria-label="Filter reports">
+        <label class="report-query">Search reports<input name="q" type="search" placeholder="Question, finding or title" /></label>
+        {filters.map(([key, label]) => <label>{label}<select name={key}><option value="">All {label.toLowerCase()}s</option>{values(key).map((value) => <option value={value}>{value}</option>)}</select></label>)}
+        <button type="reset">Clear filters</button>
+      </form>
+      <p data-report-count role="status" aria-live="polite">{reports.length} reports</p>
+      <ul class="report-list">
+        {reports.map((report) => <li data-report-entry data-report-metadata={JSON.stringify({ workspace: [report.workspace], authors: report.article.authors, tags: report.article.tags, tasks: report.article.tasks, models: report.article.models, operations: report.article.operations, text: [report.article.title, report.article.description, ...report.article.tags].join(' ') })}>
+          <h2><a href={reportHref(report.id, report.revision)}>{report.article.title}</a></h2>
+          <p>{report.article.description}</p>
+          <p class="report-meta">{report.article.authors.length > 0 && `${report.article.authors.join(', ')} · `}{report.workspace} · revision {report.revision}</p>
+          {report.article.tags.length > 0 && <p class="report-tags">{report.article.tags.join(' · ')}</p>}
+        </li>)}
+      </ul>
+      <p data-report-empty hidden>No reports match these filters.</p>
+    </> : <p>No experiment reports have been published yet. <a href="/handbook/share-results/">Prepare the first report</a>.</p>}
+  </section>
+</StarlightPage>
+<script>
+  import { filterKeys, matchesReport, type FilterMetadata, type ReportFilters } from '../../lib/report-filter';
+  const catalogue = document.querySelector<HTMLElement>('[data-report-catalogue]');
+  const form = catalogue?.querySelector<HTMLFormElement>('form');
+  if (catalogue && form) {
+    const entries = [...catalogue.querySelectorAll<HTMLElement>('[data-report-entry]')];
+    const count = catalogue.querySelector<HTMLElement>('[data-report-count]')!;
+    const empty = catalogue.querySelector<HTMLElement>('[data-report-empty]')!;
+    const query = new URLSearchParams(location.search);
+    for (const key of ['q', ...filterKeys]) {
+      const control = form.elements.namedItem(key) as HTMLInputElement | HTMLSelectElement;
+      control.value = query.get(key) ?? '';
+    }
+    const update = () => {
+      const filters = Object.fromEntries(new FormData(form)) as ReportFilters;
+      let shown = 0;
+      for (const entry of entries) {
+        entry.hidden = !matchesReport(JSON.parse(entry.dataset.reportMetadata!) as FilterMetadata, filters);
+        if (!entry.hidden) shown++;
+      }
+      count.textContent = `${shown} ${shown === 1 ? 'report' : 'reports'}`;
+      empty.hidden = shown > 0;
+      const parameters = new URLSearchParams();
+      for (const key of ['q', ...filterKeys] as const) if (filters[key]) parameters.set(key, filters[key]!);
+      history.replaceState(null, '', `${location.pathname}${parameters.size ? `?${parameters}` : ''}`);
+    };
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('input', update);
+    form.addEventListener('reset', (event) => {
+      event.preventDefault();
+      for (const key of ['q', ...filterKeys]) {
+        const control = form.elements.namedItem(key) as HTMLInputElement | HTMLSelectElement;
+        control.value = '';
+      }
+      update();
+    });
+    update();
+  }
+</script>
+<style>
+  .report-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;padding:1rem 0}
+  .report-filters label{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem;min-width:0}
+  .report-query{grid-column:1/-1}.report-filters input,.report-filters select,.report-filters button{font:inherit;padding:.6rem;border:1px solid var(--sl-color-gray-4);border-radius:.2rem;color:var(--sl-color-text);background:var(--sl-color-bg);min-width:0;min-height:44px}
+  .report-filters button{align-self:end}.report-filters :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  .report-list{list-style:none;padding:0}.report-list>li{border-top:1px solid var(--sl-color-gray-5);padding:1.3rem 0}
+  .report-list h2{font-size:1.3rem;margin:0}.report-list p{margin:.5rem 0}.report-meta,.report-tags{font-size:.85rem;color:var(--sl-color-gray-2)}
+  [hidden]{display:none!important}@media(max-width:40rem){.report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

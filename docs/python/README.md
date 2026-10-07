@@ -16,6 +16,8 @@ for a complete small evaluation. The package lives under `python/src/brainlessla
 | How do I measure latency, throughput and memory? | [Performance protocol](performance.md) |
 | What has actually passed? | [Qualification receipts](qualification/README.md) |
 | How do I turn a compiler issue into a contribution? | [Minimal upstream reproduction](upstream/README.md) |
+| How do I resume related investigations and share results? | [Experiment workspace](../../site/src/content/docs/tutorials/experiment-workspace.mdx) |
+| Which report files and retention rules apply? | [Workspace and report formats](../../site/src/content/docs/reference/experiment-reports.mdx) |
 
 Scientific specifications are immutable host values. `ExecutionSpec` owns placement,
 memory budgets, cache and recording. Device batches own state; snapshots own their

@@ -1,0 +1,76 @@
+---
+title: Share results
+description: Share an offline article or submit an immutable report revision with declared supporting material.
+---
+
+A standalone report helps a collaborator read the question, results and interpretation.
+A repository publication also preserves declared replication material, supporting inputs
+and authoring sources for review.
+
+## Prepare the local report
+
+Start with the [workspace tutorial](/tutorials/experiment-workspace/), then check:
+
+```bash
+uv run brainlesslab workspace check WORKSPACE --json
+uv run brainlesslab report check WORKSPACE/reports/REPORT_ID --json
+uv run brainlesslab report build WORKSPACE/reports/REPORT_ID
+```
+
+Expect valid checks. Inspect `build/index.html` in a browser. The question, conditions,
+units, uncertainty, exclusions and limitations should be understandable without access
+to the conversation or workspace. Share the HTML directly when the article meets the
+collaborator's need. The core and declared supplements supply replication material separately.
+
+## Choose supporting material
+
+Retain the exact plans, captured source, resolved execution settings, seed definitions,
+actual environment and external inputs needed by declared results. Include analysis
+procedures and summaries. Compact trial tables are usually useful; large trajectories
+and recordings need a stated purpose.
+
+Explain what is retained, omitted and regenerable. State the practical cost or limit
+of regeneration and which original analyses become unavailable. Required dependencies
+cannot be discarded to meet the 25 MiB total revision cap. The
+[format reference](/reference/experiment-reports/) describes retention and capabilities.
+A checksum inventory does not verify a rerun.
+
+## Export an immutable revision
+
+```bash
+uv run brainlesslab report export WORKSPACE/reports/REPORT_ID --revision 1 --output research/reports/REPORT_ID/v1
+```
+
+The new directory contains the article, authoring, core, selected supplements and
+release manifest. Export refuses to overwrite an existing revision. If the total exceeds
+the cap, inspect the size breakdown and revise optional retention or report scope.
+
+Keep mutable local records and builds out of Git. Submit the complete exported revision
+in a contribution PR. Explain its question, selection, evidence state, retention limits
+and local checks. Keep failed or excluded attempts visible when they affect the claim.
+
+## Review and website hosting
+
+Reports use the existing Astro/Starlight website and Cloudflare Pages deployment.
+They require no account, database or upload service. The report-only validation job
+treats submitted source and analysis code as data. It checks versions, inventories,
+hashes, references, declared capabilities, size and article consistency.
+
+Human maintainer review and merge accept a contribution. A maintainer can choose a
+rerun case by case and link its comparison receipt. Acceptance does not establish
+scientific confirmation or verified reproduction.
+For a completed rerun, the [numerical comparison command](/reference/experiment-reports/#numerical-reproduction-comparison)
+records differences and declared tolerances. Retain full original run data when this
+independent check matters. Link its separate receipt; report export does not set
+verified flags merely from an authored claim. Use the report's `reproductions` field
+to include a supported receipt, with both full original and replay records. Export
+recomputes comparisons before deriving the declared rerun capability.
+
+Published reports appear under `/reports/`. Each revision has a stable route at
+`/reports/REPORT_ID/vREVISION/`; `/reports/REPORT_ID/` selects the latest revision.
+The article links to declared downloads. Search indexes questions, findings and
+interpretation rather than large provenance tables.
+
+Use a new revision for corrections. Accepted bundles remain unchanged, and older
+revision links stay valid. Link reproductions as separate checks rather than counting
+them as independent experimental results.

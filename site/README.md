@@ -7,6 +7,15 @@ microscopy recording do not run a numerical engine in the browser.
 
 ## Run locally
 
+Install the trusted report validator from the repository root first:
+
+```bash
+uv sync --locked --extra reports
+```
+
+The site validates report packages before rendering them. It reads submitted
+analysis and source files as data. It does not run them.
+
 ```bash
 cd site
 bun install --frozen-lockfile

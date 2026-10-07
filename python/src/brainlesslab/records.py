@@ -422,7 +422,7 @@ def write_record(
 
 
 def inspect_record(directory: str | Path) -> dict:
-    """Inspect v1/v2 metadata and bytes without executing historical code."""
+    """Inspect v1/v2/v3 metadata and bytes without executing recorded code."""
     root = Path(directory)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("a record must be a real directory")
@@ -431,6 +431,10 @@ def inspect_record(directory: str | Path) -> dict:
     manifest_path = _contained(root, "record.toml")
     with manifest_path.open("rb") as stream:
         manifest = tomllib.load(stream)
+    if manifest.get("format_version") == 3:
+        from .captured_run import inspect_attempt
+
+        return inspect_attempt(root, manifest)
     if manifest.get("format") != "brainlesslab-record" or manifest.get("format_version") not in (
         1,
         2,
@@ -495,3 +499,23 @@ def read_calibration(path: str | Path) -> tuple[CalibrationRecord, ...]:
         signature["numerics"] = NumericalPolicy(**signature["numerics"])
         records.append(CalibrationRecord(signature=CalibrationSignature(**signature), **item))
     return tuple(records)
+
+
+def begin_record(destination, *, submitted_plan, execution, calibrations=(), inputs=None):
+    """Capture a new v3 attempt before resolving or executing its submitted plan."""
+    from .captured_run import begin_record as begin
+
+    return begin(
+        destination,
+        submitted_plan=submitted_plan,
+        execution=execution,
+        calibrations=calibrations,
+        inputs=inputs,
+    )
+
+
+def finalise_record(reservation, *, result=None, error=None):
+    """Atomically finalise an owned v3 attempt, retaining available output."""
+    from .captured_run import finalise_record as finalise
+
+    return finalise(reservation, result=result, error=error)

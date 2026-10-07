@@ -1,0 +1,40 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "report-followup"
+operation = "profile"
+question = "Can a separate development attempt be linked without pooling its evidence?"
+version = "1"
+evidence = "exploratory"
+diagnostic = true
+
+[evaluation]
+blocks = 2
+trials_per_block = 2
+horizon = 6
+warmup = 0
+construction_scope = "block"
+root_seed = 28001
+seed_partition = "report-workflow-followup"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"
+
+[[targets]]
+id = "gain-high"
+label = "Separate development attempt"
+controller = "reservoir"
+[targets.composition]
+count = 4
+input_gain = 1.0
+[targets.composition.node]
+kind = "falandays"
+[targets.composition.task]
+kind = "delayed_cue"
+[targets.composition.task.options]
+cue_ticks = 2
+delays = [2]
+response_ticks = 2
+cue_mode = "transient"

@@ -1,6 +1,6 @@
 ---
 name: brainless-lab
-description: Operate and extend the Python and Quadrants BrainlessLab platform while preserving scientific identity, numerical conformance and research evidence.
+description: Operate and extend the Python and Quadrants BrainlessLab platform, maintain experiment workspaces and share reports while preserving scientific identity, numerical conformance and research evidence.
 ---
 
 # BrainlessLab
@@ -20,6 +20,13 @@ uv run brainlesslab inspect records/RECORD_ID
 
 Use the path printed by `run`. Check resolves without simulation; inspect verifies
 checksums. A complete record establishes software execution, not scientific confirmation.
+
+## Plan, resume and present experiments
+
+For a suggested experiment, related investigations or a shareable report, read
+[experiment workspaces](references/experiment-workspaces.md). It covers bounded
+resumption, linked runs, analysis receipts, retention decisions and publication.
+Keep the existing plan and runner; a workspace does not prescribe a research sequence.
 
 ## Keep the core precise
 

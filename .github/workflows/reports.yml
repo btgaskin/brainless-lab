@@ -1,0 +1,68 @@
+name: Report publication data
+
+on:
+  pull_request:
+    paths:
+      - 'research/reports/**'
+      - '.github/workflows/reports.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reports:
+    name: Validate submitted data with the trusted base renderer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted validator revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out submitted publication data
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: submitted
+          sparse-checkout: research/reports
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: '0.11.2'
+          enable-cache: true
+      - name: Preserve accepted revisions and require landed schema support
+        id: preflight
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          base = Path('trusted/research/reports')
+          incoming = Path('submitted/research/reports')
+          has_reports = incoming.exists() and any(not (p.is_file() and p.name in {'README.md', '.gitkeep'}) for p in incoming.iterdir())
+          if any(p.is_symlink() for p in incoming.rglob('*')):
+              raise SystemExit('Report publication data cannot contain symlinks.')
+          for release in base.glob('*/v*/release.json'):
+              directory = release.parent
+              relative = directory.relative_to(base)
+              target = incoming / relative
+              original = {p.relative_to(directory): p.read_bytes() for p in directory.rglob('*') if p.is_file()}
+              submitted = {p.relative_to(target): p.read_bytes() for p in target.rglob('*') if p.is_file()}
+              if original != submitted:
+                  raise SystemExit('Accepted report revisions are immutable. Submit a new revision.')
+          if has_reports and not Path('trusted/python/src/brainlesslab/publications.py').is_file():
+              raise SystemExit('Merge trusted publication validator support before submitting reports using the new format.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('has_reports=' + ('true' if has_reports else 'false') + '\n')
+          PY
+      - name: Install locked trusted renderer
+        if: steps.preflight.outputs.has_reports == 'true'
+        working-directory: trusted
+        run: uv sync --locked --extra reports --python 3.12
+      - name: Validate package bytes and regenerate the submitted presentation
+        if: steps.preflight.outputs.has_reports == 'true'
+        working-directory: trusted
+        run: uv run --locked --extra reports python -m brainlesslab.publications check ../submitted/research/reports

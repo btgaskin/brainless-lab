@@ -39,6 +39,10 @@ Use these terms consistently:
 | `ExecutionSpec` | backend, batch size, memory budgets, cache and recording |
 | operation plan | a profile, sweep, ablation, calibration or benchmark plan |
 | record | the portable output of one operation |
+| workspace | authored questions, interpretation and references connecting related investigations |
+| analysis receipt | procedure, input selections, environment and hashes for a separate analysis |
+| report | authored presentation selecting supporting runs, analyses and views |
+| publication revision | immutable export with declared package parts and their inventories |
 
 Use `simulate` for one in-memory run. Use an operation plan for repeated work.
 Earlier bodies, `InteractionCycle`, registries, evolution and `ExperimentSpec`

@@ -1,0 +1,47 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { downloadLabel, latestReports, loadPublications, reportHref, type PublishedReport } from '../../../lib/reports';
+export function getStaticPaths() {
+  return loadPublications().map((report) => ({ params: { id: report.id, revision: `v${report.revision}` }, props: { report } }));
+}
+const { report } = Astro.props as { report: PublishedReport };
+const latest = latestReports(loadPublications()).find((entry) => entry.id === report.id)!;
+const isLatest = latest.revision === report.revision;
+---
+<StarlightPage frontmatter={{ title: report.article.title, description: report.article.description, tableOfContents: false, pagefind: isLatest }}>
+  <article class="experiment-report" data-pagefind-body={isLatest ? '' : undefined} data-pagefind-ignore={isLatest ? undefined : ''}>
+    <p class="report-meta">Experiment report · revision {report.revision}{report.article.authors.length > 0 && ` · ${report.article.authors.join(', ')}`}</p>
+    {report.article.description && <p>{report.article.description}</p>}
+    {!isLatest && <p>This is an earlier revision. <a href={reportHref(latest.id, latest.revision)}>Read revision {latest.revision}</a>.</p>}
+    <div hidden>
+      <span data-pagefind-filter="workspace">{report.workspace}</span>
+      {(['authors', 'tags', 'tasks', 'models', 'operations'] as const).flatMap((key) => report.article[key].map((value) => <span data-pagefind-filter={key}>{value}</span>))}
+    </div>
+    <div class="report-prose" set:html={report.article.body_html} />
+    <aside class="report-package" aria-label="Report downloads" data-pagefind-ignore>
+      <h2>Downloads and reproduction</h2>
+      <p>Published through maintainer review. Reproduction claims refer to the checks recorded in the package.</p>
+      <dl>
+        <dt>Simulation rerun</dt><dd>{report.capabilities.rerun_verified ? 'Verified' : report.capabilities.simulation_rerun_specified ? 'Recipe included' : 'Not specified'}</dd>
+        {!report.capabilities.rerun_verified && <><dt>Rerun verification</dt><dd>Not recorded</dd></>}
+        {(report.article.analysis_count ?? 0) > 0 && <><dt>Original analysis inputs</dt><dd>{report.capabilities.original_analysis_inputs_retained ? 'Included' : 'Regeneration required'}</dd></>}
+      </dl>
+      <ul>{report.downloads.map((download) => <li><a href={download.href} download>{downloadLabel(download.name)}</a> <span>({(download.bytes / 1024).toFixed(1)} KiB)</span><small>{download.name}</small></li>)}</ul>
+      <p><a href="/handbook/share-results/">Package contents and contribution process</a></p>
+    </aside>
+  </article>
+</StarlightPage>
+<style>
+  .report-meta,.report-package{font-size:.9rem;color:var(--sl-color-gray-2)}
+  .report-package{border-top:1px solid var(--sl-color-gray-5);margin-top:2rem;padding-top:1rem}
+  .report-package dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.4rem 1rem}
+  .report-package dd{margin:0}.report-package ul{padding-left:1.2rem}
+  .report-package li{margin:.7rem 0}.report-package small{display:block;overflow-wrap:anywhere;font-size:.75rem}
+  .report-prose :global(img){max-width:100%;height:auto}
+  .report-prose :global(figure){margin:1.8rem 0}.report-prose :global(figcaption){font-size:.85rem;color:var(--sl-color-gray-2)}
+  .report-prose :global(.table-wrap){overflow-x:auto;max-width:100%}
+  .report-prose :global(table){font-size:.85rem;width:100%;border-collapse:collapse}
+  .report-prose :global(th),.report-prose :global(td){padding:.6rem;border-bottom:1px solid var(--sl-color-gray-5);text-align:left;vertical-align:top}
+  .report-prose :global(pre){overflow-x:auto}.report-prose :global(details){margin-top:2rem;border-top:1px solid var(--sl-color-gray-5);padding-top:1rem}
+  @media(max-width:40rem){.report-package dl{grid-template-columns:1fr}.report-package dd{margin-bottom:.5rem}}
+</style>

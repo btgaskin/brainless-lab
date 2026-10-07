@@ -1,0 +1,9 @@
+---
+import { latestReports, loadPublications, reportHref } from '../../../lib/reports';
+export function getStaticPaths() {
+  return latestReports(loadPublications()).map((report) => ({ params: { id: report.id }, props: { report } }));
+}
+const { report } = Astro.props;
+const destination = reportHref(report.id, report.revision);
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><meta http-equiv="refresh" content={`0;url=${destination}`} /><link rel="canonical" href={destination} /><title>{report.article.title}</title></head><body><p><a href={destination}>Read the latest revision of {report.article.title}</a>.</p></body></html>

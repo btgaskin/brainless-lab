@@ -1,0 +1,63 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "report-sweep"
+operation = "sweep"
+question = "Can we preserve a small paired input-gain sweep in a portable report?"
+version = "1"
+evidence = "exploratory"
+diagnostic = true
+
+[evaluation]
+blocks = 2
+trials_per_block = 2
+horizon = 6
+warmup = 0
+construction_scope = "block"
+root_seed = 27001
+seed_partition = "report-workflow-development"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"
+
+[[targets]]
+id = "gain-low"
+label = "Input gain 0.5"
+controller = "reservoir"
+pairing_key = "paired-worlds"
+construction_key = "paired-construction"
+mechanism_key = "paired-mechanism"
+[targets.composition]
+count = 4
+input_gain = 0.5
+[targets.composition.node]
+kind = "falandays"
+[targets.composition.task]
+kind = "delayed_cue"
+[targets.composition.task.options]
+cue_ticks = 2
+delays = [2]
+response_ticks = 2
+cue_mode = "transient"
+
+[[targets]]
+id = "gain-high"
+label = "Input gain 1.0"
+controller = "reservoir"
+pairing_key = "paired-worlds"
+construction_key = "paired-construction"
+mechanism_key = "paired-mechanism"
+[targets.composition]
+count = 4
+input_gain = 1.0
+[targets.composition.node]
+kind = "falandays"
+[targets.composition.task]
+kind = "delayed_cue"
+[targets.composition.task.options]
+cue_ticks = 2
+delays = [2]
+response_ticks = 2
+cue_mode = "transient"
