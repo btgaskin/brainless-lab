@@ -1,0 +1,231 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "cartpole_plank_easy-coarse"
+operation = "sweep"
+question = "How does initial recurrent weight scale change the contributions of weight and target adaptation across tasks?"
+version = "1"
+evidence = "exploratory"
+diagnostic = true
+
+[[targets]]
+id = "s-0.1-both-adapting"
+label = "both-adapting, scale 0.1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.1
+lrate_wmat = 1.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-targets-adapting"
+label = "targets-adapting, scale 0.1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.1
+lrate_wmat = 0.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-weights-adapting"
+label = "weights-adapting, scale 0.1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.1
+lrate_wmat = 1.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-both-frozen"
+label = "both-frozen, scale 0.1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.1
+lrate_wmat = 0.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-both-adapting"
+label = "both-adapting, scale 1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-targets-adapting"
+label = "targets-adapting, scale 1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 1.0
+lrate_wmat = 0.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-weights-adapting"
+label = "weights-adapting, scale 1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-both-frozen"
+label = "both-frozen, scale 1"
+pairing_key = "cartpole_plank_easy-worlds"
+construction_key = "cartpole_plank_easy-construction"
+mechanism_key = "cartpole_plank_easy-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 4
+input_gain = 8.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 1.0
+lrate_wmat = 0.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "cartpole_plank_easy"
+
+[targets.composition.task.options]
+
+[evaluation]
+blocks = 2
+trials_per_block = 1
+horizon = 6
+warmup = 0
+construction_scope = "block"
+root_seed = 2026100800
+seed_partition = "initialisation-plasticity-smoke-v1"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"

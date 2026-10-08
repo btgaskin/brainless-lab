@@ -1,0 +1,50 @@
+format = "brainlesslab-workspace"
+format_version = 1
+id = "initialisation-plasticity-smoke"
+title = "Initialisation study workflow check"
+question = "How does initial recurrent weight scale change the contributions of weight and target adaptation across tasks?"
+authors = [
+    "Ben Gaskin",
+]
+tags = [
+    "falandays",
+    "initialisation",
+    "plasticity",
+    "diagnostic",
+]
+records_directory = "records"
+
+[[references]]
+id = "tracking-coarse"
+kind = "plan"
+path = "plans/tracking-coarse.toml"
+
+[[references]]
+id = "pong-coarse"
+kind = "plan"
+path = "plans/pong-coarse.toml"
+
+[[references]]
+id = "cartpole_plank_easy-coarse"
+kind = "plan"
+path = "plans/cartpole_plank_easy-coarse.toml"
+
+[[references]]
+id = "delayed_cue-coarse"
+kind = "plan"
+path = "plans/delayed_cue-coarse.toml"
+
+[[references]]
+id = "protocol"
+kind = "note"
+path = "notes/protocol.md"
+
+[[references]]
+id = "source-map"
+kind = "note"
+path = "notes/source-map.md"
+
+[[references]]
+id = "report"
+kind = "report"
+path = "reports/initialisation-plasticity-smoke"

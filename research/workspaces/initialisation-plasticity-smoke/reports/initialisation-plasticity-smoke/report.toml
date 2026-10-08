@@ -1,0 +1,12 @@
+format = "brainlesslab-report"
+format_version = 1
+id = "initialisation-plasticity-smoke"
+title = "Initial weight scale and homeostatic plasticity"
+description = "An authored diagnostic protocol for the initialisation study workflow."
+authors = ["Ben Gaskin"]
+tags = ["falandays", "initialisation", "plasticity", "diagnostic"]
+records = []
+supplements = []
+selection = "Diagnostic execution is deferred. Its separately seeded records will test the workflow."
+views = []
+notes = ["notes/protocol.md", "notes/source-map.md"]

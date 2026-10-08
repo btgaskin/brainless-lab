@@ -204,7 +204,7 @@ def test_invalid_view_bindings_rejected(draft):
     assert not check_report(draft)["valid"]
 
 
-def test_custom_analysis_inert_and_retained_inputs_checked(draft, tmp_path):
+def test_custom_analysis_inert_and_retained_inputs_checked(draft, tmp_path, monkeypatch):
     workspace = draft.parents[1]
     source = workspace / "analyses/analysis.py"
     source.write_text(f"raise RuntimeError('must never run {tmp_path}')")
@@ -247,6 +247,16 @@ def test_custom_analysis_inert_and_retained_inputs_checked(draft, tmp_path):
     )
     assert check_report(draft)["valid"]
     build_report(draft)
+    # Exercise a temporary-directory alias on every platform (as /var on macOS).
+    import tempfile
+
+    temporary = tmp_path / "temporary-real"
+    temporary.mkdir()
+    alias = tmp_path / "temporary-alias"
+    alias.symlink_to(temporary, target_is_directory=True)
+    with monkeypatch.context() as patch:
+        patch.setattr(tempfile, "tempdir", str(alias))
+        export_report(draft, tmp_path / "custom-export", revision=1)
     inputs.unlink()
     assert not check_report(draft)["valid"]
     receipt["inputs"][0].update(

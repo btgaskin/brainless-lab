@@ -1,0 +1,12 @@
+format = "brainlesslab-report"
+format_version = 1
+id = "initialisation-plasticity"
+title = "Initial weight scale and homeostatic plasticity"
+description = "An authored exploratory protocol for recurrent initialisation and two local adaptation loops across four tasks."
+authors = ["Ben Gaskin"]
+tags = ["falandays", "initialisation", "plasticity", "exploratory"]
+records = []
+supplements = []
+selection = "Execution is deferred. After exploration, retain every attempted cell in the selected study records."
+views = []
+notes = ["notes/protocol.md", "notes/source-map.md"]

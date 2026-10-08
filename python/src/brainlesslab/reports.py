@@ -473,7 +473,8 @@ def _analyses(draft: Path, spec: ReportSpec) -> tuple[dict, ...]:
             if view.analysis == name and view.asset:
                 asset = _path(draft, view.asset)
                 if not any(
-                    _path(workspace, o["path"]) == asset and o["sha256"] == _sha(asset)
+                    _path(workspace, o["path"]).resolve() == asset.resolve()
+                    and o["sha256"] == _sha(asset)
                     for o in receipt["outputs"]
                 ):
                     raise ValueError("custom view is not bound to a declared analysis output")
