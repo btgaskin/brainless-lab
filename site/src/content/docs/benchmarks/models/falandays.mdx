@@ -8,7 +8,7 @@ description: Follow the activity, synaptic adaptation and target updates of the 
 The Falandays model maintains membrane activity, binary spikes, recurrent weights
 and one activity target per node. The default model has unsigned excitatory sources,
 leak 0.25, threshold multiplier 2, synaptic learning rate 1 and target learning rate
-0.01. Its default random connectivity probability is 0.1.
+0.01. Its default recurrent connectivity probability is 0.1.
 
 ```python
 from brainlesslab import CompositionSpec, NodeSpec, TaskSpec, profile, resolve
@@ -23,6 +23,30 @@ print(resolved.targets[0].model_config)
 
 The resolved model configuration contains the submitted leak override and all
 model defaults. Construction then uses this complete configuration.
+
+## Construct covered ports
+
+The default `port_wiring="fixed_degree"` gives each active receptor a fixed number
+of distinct destination nodes. Each effector selects an equally sized population
+of source nodes. The degree is `round(link_p * count)`, with a minimum of one for
+positive probabilities. At the default probability, 64 nodes give six connections
+per port. Node identities are sampled independently per port; populations may overlap.
+
+`input_link_p` can declare a probability for each receptor. A zero probability
+disables its connections. A zero `link_p` disables output connections and default
+input connections. Sensory weights retain `input_weight`; effectors retain mean-spike
+decoding. Recurrent connectivity continues to use independent Bernoulli draws.
+
+Select `port_wiring="bernoulli"` to use the earlier independent per-edge port
+sampling. This mode preserves its original construction draw order and permits
+empty ports. Its optional `repair_masks=True` connects empty effectors and supplies
+sensory input to otherwise isolated unsigned nodes; it does not cover every receptor.
+
+The new default changes seeded construction. Earlier records retain their captured
+source and resolved configuration. For a new run using the earlier construction
+policy, declare `port_wiring="bernoulli"` explicitly. Pair comparisons using the same
+policy, construction key and seed; changing policy can also change recurrent weight
+draws. Historical trajectory fixtures retain their recorded initial states.
 
 ## Read the update order
 
