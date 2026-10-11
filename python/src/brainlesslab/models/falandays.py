@@ -26,6 +26,7 @@ class FalandaysConfig:
     learn_on: bool = True
     link_p: float = 0.1
     input_link_p: tuple[float, ...] | None = None
+    port_wiring: str = "fixed_degree"
     weight_init_mode: str = "excitatory"
     recurrent_init_scale: float = 1.0
     rectify: bool = False
@@ -59,6 +60,10 @@ class FalandaysConfig:
             raise ValueError("threshold_mult and targ_min must be positive")
         if self.weight_init_mode not in ("excitatory", "pong_mixed", "legacy_normal"):
             raise ValueError("unknown weight_init_mode")
+        if self.port_wiring not in ("fixed_degree", "bernoulli"):
+            raise ValueError("unknown port_wiring")
+        if self.repair_masks and self.port_wiring != "bernoulli":
+            raise ValueError("repair_masks requires port_wiring='bernoulli'")
         if self.axis not in ("unsigned", "dale") or self.drive not in ("none", "oosawa"):
             raise ValueError("unknown axis or drive")
         if self.input_link_p is not None:
@@ -149,6 +154,16 @@ class InitialState:
         )
 
 
+def _port_mask(count: int, probabilities: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Sample distinct nodes independently for each active port."""
+    mask = np.zeros((count, probabilities.size), dtype=bool)
+    for port, probability in enumerate(probabilities):
+        if probability > 0:
+            degree = min(count, max(1, round(float(probability) * count)))
+            mask[rng.permutation(count)[:degree], port] = True
+    return mask
+
+
 def construct(
     config: FalandaysConfig, count: int, n_inputs: int, n_effectors: int, rng: np.random.Generator
 ) -> InitialState:
@@ -168,9 +183,16 @@ def construct(
         signs[rng.random(count) < config.inhibitory_frac] = -1
     mask = rng.random((count, count)) < config.link_p
     np.fill_diagonal(mask, False)
-    input_p = config.link_p if probabilities is None else np.array(probabilities)[None, :]
-    input_mask = rng.random((count, n_inputs)) < input_p
-    output_mask = rng.random((count, n_effectors)) < config.link_p
+    if config.port_wiring == "fixed_degree":
+        input_p = (
+            np.full(n_inputs, config.link_p) if probabilities is None else np.array(probabilities)
+        )
+        input_mask = _port_mask(count, input_p, rng)
+        output_mask = _port_mask(count, np.full(n_effectors, config.link_p), rng)
+    else:
+        input_p = config.link_p if probabilities is None else np.array(probabilities)[None, :]
+        input_mask = rng.random((count, n_inputs)) < input_p
+        output_mask = rng.random((count, n_effectors)) < config.link_p
     if config.repair_masks:
         eligible = np.flatnonzero(
             np.full(n_inputs, config.link_p) if probabilities is None else probabilities

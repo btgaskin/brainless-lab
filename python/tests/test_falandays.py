@@ -283,7 +283,9 @@ def test_batched_slots_match_scalar_runs_and_inactive_slots_hold_state():
 
 
 def test_construction_owned_deterministic_and_scale_preserves_draws_and_sensory_weights():
-    config = FalandaysConfig(link_p=0.4, repair_masks=True, input_link_p=(0, 0.2, 0.8))
+    config = FalandaysConfig(
+        link_p=0.4, repair_masks=True, input_link_p=(0, 0.2, 0.8), port_wiring="bernoulli"
+    )
     a = construct(config, 8, 3, 2, np.random.default_rng(10))
     b = construct(replace(config, recurrent_init_scale=2), 8, 3, 2, np.random.default_rng(10))
     np.testing.assert_array_equal(b.weights, a.weights * 2)
@@ -297,6 +299,42 @@ def test_construction_owned_deterministic_and_scale_preserves_draws_and_sensory_
     snapshot = ModelBatch([a]).snapshot()
     snapshot["acts"][:] = 9
     np.testing.assert_array_equal(a.acts, np.zeros(8))
+
+
+@pytest.mark.parametrize("count", [1, 4, 64])
+def test_fixed_degree_ports_cover_active_receptors_and_balance_outputs(count):
+    config = FalandaysConfig(input_link_p=(0, 0.001, 0.1, 1))
+    for seed in range(8):
+        a = construct(config, count, 4, 2, np.random.default_rng(seed))
+        degrees = [0, 1, max(1, round(0.1 * count)), count]
+        np.testing.assert_array_equal((a.input_weights != 0).sum(axis=0), degrees)
+        np.testing.assert_array_equal(a.output_mask.sum(axis=0), [degrees[2]] * 2)
+        b = construct(
+            replace(config, recurrent_init_scale=3, lrate_wmat=0, lrate_targ=0),
+            count, 4, 2, np.random.default_rng(seed),
+        )
+        np.testing.assert_array_equal(b.weights, a.weights * 3)
+        for name in ("recurrent_mask", "input_weights", "output_mask", "signs"):
+            np.testing.assert_array_equal(getattr(a, name), getattr(b, name))
+    disabled = construct(FalandaysConfig(link_p=0), count, 4, 2, np.random.default_rng(1))
+    assert not disabled.input_weights.any() and not disabled.output_mask.any()
+
+
+@pytest.mark.parametrize(
+    ("repair", "expected"),
+    [
+        (False, "378c19bc6bfb15b28308e704946fbddb41758f71ae3198eaff93994a13a66dc6"),
+        (True, "171fd1a9758731f7ba3625532666399622486183d68b3527601db36ec9153d70"),
+    ],
+)
+def test_bernoulli_port_mode_preserves_previous_seeded_construction(repair, expected):
+    initial = construct(
+        FalandaysConfig(port_wiring="bernoulli", repair_masks=repair),
+        8, 12, 2, np.random.default_rng(42),
+    )
+    arrays = ("weights", "recurrent_mask", "input_weights", "output_mask", "signs")
+    actual = hashlib.sha256(b"".join(getattr(initial, name).tobytes() for name in arrays))
+    assert actual.hexdigest() == expected
 
 
 def test_zero_effector_degree_float32_and_nonfinite_detection():
@@ -317,6 +355,8 @@ def test_zero_effector_degree_float32_and_nonfinite_detection():
 @pytest.mark.parametrize(
     "kwargs",
     [
+        dict(port_wiring="unknown"),
+        dict(repair_masks=True),
         dict(leak=1.1),
         dict(link_p=-0.1),
         dict(noise_gain=np.nan),
