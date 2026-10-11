@@ -91,7 +91,7 @@ test('publication loader requires trusted regeneration before reading articles',
   expect(source.indexOf('const output = execFileSync')).toBeLessThan(source.indexOf('const report = readPublication(directory)'));
   const page = await Bun.file(new URL('../pages/reports/[id]/[revision].astro', import.meta.url)).text();
   expect(page).toContain('pagefind: isLatest');
-  expect(page).toContain('set:html={report.article.body_html}');
+  expect(page).toContain('set:html={presentation.body_html}');
   expect(page).not.toContain('client:');
   const browse = await Bun.file(new URL('../pages/reports/index.astro', import.meta.url)).text();
   expect(browse).toContain('aria-live="polite"');

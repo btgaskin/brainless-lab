@@ -76,6 +76,11 @@ declared interface, validation rule, or scoring definition.
 
 ## Review checklist
 
+Report pages and custom figures follow the maintained
+[report presentation guide](../skills/brainless-lab/references/report-presentation.md).
+Use shared chart styling, retain numerical meaning and verify loading at the final
+page width. Presentation changes receive a new immutable report revision.
+
 Before merging prose, check:
 
 - every command, path, type, and field exists;

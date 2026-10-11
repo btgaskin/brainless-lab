@@ -188,7 +188,40 @@ def test_complete_record_tamper_is_rejected(draft):
 def test_static_plot_embeds_image(draft):
     amend(draft, views=[dict(id="outcomes", kind="interval", records=["sample-run"])])
     build = build_report(draft)
-    assert "data:image/png;base64," in (build / "index.html").read_text()
+    page = (build / "index.html").read_text()
+    assert "data:image/png;base64," in page
+    assert 'decoding="async"' in page and 'width="' in page and 'height="' in page
+
+
+def test_renderer_versions_keep_old_publications_verifiable(draft, tmp_path):
+    from brainlesslab.reports import _json_bytes, _standalone, read_report, render_article
+
+    (draft / "report.md").write_text(
+        "## Question\n\nA paired study.\n\n## Results\n\n{{view:outcomes}}"
+    )
+    spec = read_report(draft)
+    records = (read_record_view(draft.parents[1] / "records/sample-run"),)
+    legacy = render_article(draft, spec, records, renderer_version=1)
+    current = render_article(draft, spec, records)
+    assert '<h2>Question</h2>' in legacy["body_html"]
+    assert 'id="report-section-1"' in current["body_html"]
+    assert 'aria-label="Report sections"' not in _standalone(legacy).decode()
+    assert 'aria-label="Report sections"' in _standalone(current).decode()
+    publication = export_report(draft, tmp_path / "legacy", revision=1)
+    (publication / "article.json").write_bytes(_json_bytes(legacy))
+    (publication / "index.html").write_bytes(_standalone(legacy))
+    contents = archive_contents(publication / "core.zip")
+    contents["report/article.json"] = _json_bytes(legacy)
+    release = json.loads((publication / "release.json").read_text())
+    release["renderer_version"] = 1
+    (publication / "release.json").write_text(json.dumps(release))
+    rehash(publication, "core.zip", contents)
+    assert check_publication(publication)["valid"]
+    release = json.loads((publication / "release.json").read_text())
+    release["renderer_version"] = 3
+    (publication / "release.json").write_text(json.dumps(release))
+    with pytest.raises(ValueError, match="unsupported publication or renderer"):
+        check_publication(publication)
 
 
 def test_raw_html_inert_and_remote_images_refused(draft):

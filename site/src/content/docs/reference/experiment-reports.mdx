@@ -244,3 +244,32 @@ becomes true only when every selected originating record has a matching supporte
 receipt and every linked comparison matches. Cyclic reproduction relationships are
 rejected; referenced replay records are not additional originating results. Mismatching
 receipts are retained truthfully. A numerical comparison does not set `reanalysis_verified`.
+
+## Presentation and figure loading
+
+New reports use renderer version 2 for section navigation, readable tables and
+figures with declared dimensions. The trusted validator continues to regenerate
+version 1 publications with their original renderer rules. Export a new revision
+when changing a report's presentation; earlier revisions retain their original bytes.
+
+Custom figures can use the shared `brainlesslab.report_style` module:
+
+```python
+from brainlesslab.report_style import COLOURS, chart_style, plot_interval, style_axis
+```
+
+`chart_style()` scopes typography, colours and grid conventions to the figure.
+`plot_interval()` draws supplied means and interval endpoints. It preserves signed
+values and connects sampled means without smoothing. `style_axis()` places light
+outcome-axis guides behind the data. Capture the plotting and style source with
+the analysis receipt, alongside its selected inputs and output hashes.
+
+Use consistent condition colours and labelled panels or distinct markers. Dense
+uncertainty bands can be separated into condition panels with shared axes. Captions
+state outcome units, independent units, interval methods and axis transformations.
+Full numerical tables remain available alongside the narrative.
+
+The site serves validated embedded figures as content-hashed raster assets. Image
+dimensions reserve space while lower-page figures load on demand. Readers can open
+each figure at full size. These routes work in local development and static builds;
+the downloadable HTML article retains embedded images for offline reading.

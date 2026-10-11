@@ -267,7 +267,9 @@ def verify_article(root: Path, release: dict) -> None:
             raise ValueError("verified reproduction differs from retained comparison receipts")
         if capability.get("reanalysis_verified"):
             raise ValueError("verified reanalysis requires a supported comparison receipt")
-        expected = render_article(draft, spec, record_views)
+        expected = render_article(
+            draft, spec, record_views, renderer_version=release["renderer_version"]
+        )
         if _json_bytes(expected) != (root / "article.json").read_bytes():
             raise ValueError("published article differs from trusted rendering")
         if _json_bytes(expected) != core["report/article.json"]:

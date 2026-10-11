@@ -59,6 +59,9 @@ Only a human maintainer accepts research contributions.
 
 Follow `AGENTS.md` for checks and `docs/WRITING.md` for prose. Run focused tests,
 execute documented examples and complete package/site gates for public changes.
+For report presentation and custom figures, follow
+[report presentation](references/report-presentation.md). Use the shared chart style,
+verify image loading and responsive layouts, and preserve immutable revisions.
 Inspect activity before timing; match precision and work, run GPU jobs serially,
 and retain failures. Warm evaluation is not kernel-only time. RSS is not VRAM.
 Report measured results separately from hypotheses and configured CI.

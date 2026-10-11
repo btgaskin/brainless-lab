@@ -14,7 +14,7 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export interface ReportArticle {
   format: 'brainlesslab-article';
   format_version: 1;
-  renderer_version: 1;
+  renderer_version: 1 | 2;
   id: string;
   title: string;
   description: string;
@@ -80,7 +80,7 @@ export function readPublication(directory: string): PublishedReport {
     throw new Error('publication exceeds 25 MiB');
   }
   const release = JSON.parse(readFileSync(join(directory, 'release.json'), 'utf8'));
-  if (release.format !== 'brainlesslab-publication' || release.format_version !== 1 || release.renderer_version !== 1 || !ID.test(release.id) || !Number.isInteger(release.revision) || release.revision < 1) {
+  if (release.format !== 'brainlesslab-publication' || release.format_version !== 1 || ![1, 2].includes(release.renderer_version) || !ID.test(release.id) || !Number.isInteger(release.revision) || release.revision < 1) {
     throw new Error('unsupported publication identity or format');
   }
   const actual = paths.map((path) => relative(directory, path).split(sep).join('/')).sort();
@@ -99,7 +99,7 @@ export function readPublication(directory: string): PublishedReport {
     }
   }
   const article = JSON.parse(readFileSync(join(directory, 'article.json'), 'utf8')) as ReportArticle;
-  if (article.format !== 'brainlesslab-article' || article.format_version !== 1 || article.renderer_version !== 1 || article.id !== release.id || typeof article.body_html !== 'string') {
+  if (article.format !== 'brainlesslab-article' || article.format_version !== 1 || article.renderer_version !== release.renderer_version || article.id !== release.id || typeof article.body_html !== 'string') {
     throw new Error('unsupported report article');
   }
   for (const key of ['authors', 'tags', 'tasks', 'models', 'operations'] as const) {

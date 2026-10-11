@@ -29,7 +29,7 @@ import tomli_w
 from .records import inspect_record
 
 PUBLICATION_LIMIT = 25 * 1024 * 1024
-RENDERER_VERSION = 1
+RENDERER_VERSION = 2
 MAX_TEXT = 16 * 1024 * 1024
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _SHA = re.compile(r"^[a-f0-9]{64}$")
@@ -599,7 +599,21 @@ def _table(headers, rows) -> str:
     )
 
 
-def _view(draft: Path, view: ViewSpec, records: tuple[RecordView, ...]) -> str:
+def _view(
+    draft: Path, view: ViewSpec, records: tuple[RecordView, ...],
+    renderer_version: int = RENDERER_VERSION,
+) -> str:
+    if renderer_version == 1:
+        return _render_view(draft, view, records, renderer_version)
+    from .report_style import chart_style
+
+    with chart_style():
+        return _render_view(draft, view, records, renderer_version)
+
+
+def _render_view(
+    draft: Path, view: ViewSpec, records: tuple[RecordView, ...], renderer_version: int
+) -> str:
     import base64
 
     chosen = [r for r in records if r.id in view.records]
@@ -618,10 +632,20 @@ def _view(draft: Path, view: ViewSpec, records: tuple[RecordView, ...]) -> str:
             content = _table(values[0], values[1:])
         else:
             encoded = base64.b64encode(data).decode()
-            content = (
-                f'<img loading="lazy" alt="{html.escape(view.alt, quote=True)}" '
-                f'src="data:{mime};base64,{encoded}">'
-            )
+            if renderer_version == 1:
+                content = (
+                    f'<img loading="lazy" alt="{html.escape(view.alt, quote=True)}" '
+                    f'src="data:{mime};base64,{encoded}">'
+                )
+            else:
+                from PIL import Image
+
+                with Image.open(io.BytesIO(data)) as image:
+                    width, height = image.size
+                content = (
+                    f'<img loading="lazy" decoding="async" width="{width}" height="{height}" '
+                    f'alt="{html.escape(view.alt, quote=True)}" src="data:{mime};base64,{encoded}">'
+                )
     elif view.kind == "outcome":
         content = _table(
             (
@@ -704,13 +728,27 @@ def _view(draft: Path, view: ViewSpec, records: tuple[RecordView, ...]) -> str:
             axes.set_xlabel(view.axis)
         axes.set_ylabel(rows[0][1]["outcome"]["key"] if rows else "Outcome unavailable")
         axes.spines[["top", "right"]].set_visible(False)
+        if renderer_version == 2:
+            from .report_style import style_axis
+
+            style_axis(axes)
         buffer = io.BytesIO()
         figure.savefig(
-            buffer, format="png", dpi=130, metadata={"Software": "BrainlessLab reports v1"}
+            buffer, format="png", dpi=130,
+            metadata={"Software": f"BrainlessLab reports v{renderer_version}"},
         )
         alt = html.escape(view.alt or view.kind + " plot", quote=True)
         encoded = base64.b64encode(buffer.getvalue()).decode()
         content = f'<img alt="{alt}" src="data:image/png;base64,{encoded}">'
+        if renderer_version == 2:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(buffer.getvalue())) as image:
+                width, height = image.size
+            content = (
+                f'<img loading="lazy" decoding="async" width="{width}" height="{height}" '
+                f'alt="{alt}" src="data:image/png;base64,{encoded}">'
+            )
     caption = html.escape(" ".join(filter(None, (view.caption, view.attribution))))
     return f'<figure id="view-{view.id}">{content}<figcaption>{caption}</figcaption></figure>'
 
@@ -730,9 +768,41 @@ details{border-top:1px solid #d8d6d0;margin-top:2em;padding-top:1em}
 """
 
 
-def render_article(draft: Path, spec: ReportSpec, records: tuple[RecordView, ...]) -> dict:
+STYLE_V2 = """
+*{box-sizing:border-box}html{scroll-padding-top:2rem}body{margin:0;background:#f8f8f6;color:#262626;
+font:16px/1.75 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+main{max-width:940px;margin:auto;padding:clamp(20px,5vw,64px)}header{margin-bottom:2rem}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.22;font-weight:500;letter-spacing:-.015em}
+h1{font-size:clamp(2rem,5vw,3rem);max-width:24ch}h2{font-size:1.8rem;margin:2.5rem 0 1rem;
+border-top:1px solid #dfdfdc;padding-top:1.2rem}h3{font-size:1.35rem;margin-top:2rem}
+p{max-width:75ch}a{color:inherit;text-underline-offset:.2em}a:focus-visible,summary:focus-visible{
+outline:2px solid #275d82;outline-offset:4px}
+img{display:block;width:100%;height:auto;background:white}figure{margin:2rem 0;break-inside:avoid}
+figcaption,.meta{font-size:.8rem;line-height:1.6;color:#5d5d5d}
+figcaption{margin-top:.65rem}.report-contents{border-block:1px solid #dfdfdc;padding:1rem 0}
+.report-contents ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem 1.5rem;
+padding-left:1.3rem;font-size:.85rem}.report-contents strong{font-size:.85rem;font-weight:600}
+.table-wrap{overflow-x:auto;max-width:100%;border:1px solid #dfdfdc;margin:1.5rem 0}
+.table-wrap:focus-visible{outline:2px solid #275d82;outline-offset:3px}
+table{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid #dfdfdc;vertical-align:top}
+th{background:#efefec;font-size:.75rem}pre{overflow-x:auto;padding:1rem;background:#efefec;
+font-size:.8rem}code{overflow-wrap:anywhere}details{border-top:1px solid #dfdfdc;
+margin-top:2rem;padding-top:1rem}summary{cursor:pointer;font-weight:600}
+@media(max-width:40rem){.report-contents ol{grid-template-columns:1fr}h2{font-size:1.6rem}}
+@media print{body{background:white}main{padding:0}.report-contents{display:none}
+.table-wrap{overflow:visible}details>*{display:block}}
+"""
+
+
+def render_article(
+    draft: Path, spec: ReportSpec, records: tuple[RecordView, ...], *,
+    renderer_version: int = RENDERER_VERSION,
+) -> dict:
     from markdown_it import MarkdownIt
 
+    if type(renderer_version) is not int or renderer_version not in (1, 2):
+        raise ValueError("unsupported renderer version")
     parser = MarkdownIt("js-default").enable("table")
     prose = (draft / "report.md").read_text()
     # Process view placeholders separately; author HTML remains disabled.
@@ -741,7 +811,12 @@ def render_article(draft: Path, spec: ReportSpec, records: tuple[RecordView, ...
     for part in parts:
         match = re.fullmatch(r"\{\{view:([^}]+)\}\}", part)
         if match:
-            rendered.append(_view(draft, next(v for v in spec.views if v.id == match[1]), records))
+            rendered.append(
+                _view(
+                    draft, next(v for v in spec.views if v.id == match[1]),
+                    records, renderer_version,
+                )
+            )
         else:
             tokens = parser.parse(part)
             for token in tokens:
@@ -798,10 +873,19 @@ def render_article(draft: Path, spec: ReportSpec, records: tuple[RecordView, ...
             for t in r.resolved.get("request", {}).get("targets", ())
         }
     )
+    if renderer_version == 2:
+        section = 0
+
+        def heading(match):
+            nonlocal section
+            section += 1
+            return f'<h2 id="report-section-{section}">{match[1]}</h2>'
+
+        body = re.sub(r"<h2>(.*?)</h2>", heading, body)
     return dict(
         format="brainlesslab-article",
         format_version=1,
-        renderer_version=RENDERER_VERSION,
+        renderer_version=renderer_version,
         id=spec.id,
         title=spec.title,
         description=spec.description,
@@ -818,6 +902,26 @@ def render_article(draft: Path, spec: ReportSpec, records: tuple[RecordView, ...
 def _standalone(article: dict) -> bytes:
     from jinja2 import Environment
 
+    if article["renderer_version"] == 2:
+        sections = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', article["body_html"])
+        navigation = "".join(
+            f'<li><a href="#{identity}">{title}</a></li>' for identity, title in sections
+        )
+        template = Environment(autoescape=True).from_string(
+            '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>{{ title }} — BrainlessLab</title><style>{{ style|safe }}</style></head>'
+            '<body><main><header><p class="meta">BrainlessLab experiment report</p>'
+            '<h1>{{ title }}</h1><p>{{ description }}</p><p class="meta">{{ authors }}</p>'
+            '</header>{% if navigation %}<nav class="report-contents" aria-label="Report sections">'
+            '<strong>In this report</strong><ol>{{ navigation|safe }}</ol></nav>{% endif %}'
+            '{{ body|safe }}</main></body></html>'
+        )
+        return template.render(
+            title=article["title"], description=article["description"],
+            authors=", ".join(article["authors"]), style=STYLE_V2,
+            navigation=navigation, body=article["body_html"],
+        ).encode()
     template = Environment(autoescape=True).from_string(
         '<!doctype html><html lang="en"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -1203,7 +1307,8 @@ def check_publication(root: str | Path) -> dict:
     if (
         release.get("format") != "brainlesslab-publication"
         or release.get("format_version") != 1
-        or release.get("renderer_version") != RENDERER_VERSION
+        or type(release.get("renderer_version")) is not int
+        or release.get("renderer_version") not in (1, 2)
     ):
         raise ValueError("unsupported publication or renderer version")
     _id(release["id"])

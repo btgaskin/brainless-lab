@@ -15,15 +15,15 @@ const values = (key: (typeof filters)[number][0]) => [...new Set(reports.flatMap
     {reports.length > 0 ? <>
       <form class="report-filters" role="search" aria-label="Filter reports">
         <label class="report-query">Search reports<input name="q" type="search" placeholder="Question, finding or title" /></label>
-        {filters.map(([key, label]) => <label>{label}<select name={key}><option value="">All {label.toLowerCase()}s</option>{values(key).map((value) => <option value={value}>{value}</option>)}</select></label>)}
         <button type="reset">Clear filters</button>
+        <details class="report-advanced"><summary>Filter by task, model or author</summary><div>{filters.map(([key, label]) => <label>{label}<select name={key}><option value="">All {label.toLowerCase()}s</option>{values(key).map((value) => <option value={value}>{value.replaceAll('_', ' ')}</option>)}</select></label>)}</div></details>
       </form>
-      <p data-report-count role="status" aria-live="polite">{reports.length} reports</p>
+      <p data-report-count role="status" aria-live="polite">{reports.length} {reports.length === 1 ? 'report' : 'reports'}</p>
       <ul class="report-list">
         {reports.map((report) => <li data-report-entry data-report-metadata={JSON.stringify({ workspace: [report.workspace], authors: report.article.authors, tags: report.article.tags, tasks: report.article.tasks, models: report.article.models, operations: report.article.operations, text: [report.article.title, report.article.description, ...report.article.tags].join(' ') })}>
           <h2><a href={reportHref(report.id, report.revision)}>{report.article.title}</a></h2>
           <p>{report.article.description}</p>
-          <p class="report-meta">{report.article.authors.length > 0 && `${report.article.authors.join(', ')} · `}{report.workspace} · revision {report.revision}</p>
+          <p class="report-meta">{report.article.authors.length > 0 && `${report.article.authors.join(', ')} · `}Revision {report.revision}</p>
           {report.article.tags.length > 0 && <p class="report-tags">{report.article.tags.join(' · ')}</p>}
         </li>)}
       </ul>
@@ -44,6 +44,8 @@ const values = (key: (typeof filters)[number][0]) => [...new Set(reports.flatMap
       const control = form.elements.namedItem(key) as HTMLInputElement | HTMLSelectElement;
       control.value = query.get(key) ?? '';
     }
+    const advanced = form.querySelector<HTMLDetailsElement>('.report-advanced');
+    if (advanced && filterKeys.some(key => query.has(key))) advanced.open = true;
     const update = () => {
       const filters = Object.fromEntries(new FormData(form)) as ReportFilters;
       let shown = 0;
@@ -71,11 +73,13 @@ const values = (key: (typeof filters)[number][0]) => [...new Set(reports.flatMap
   }
 </script>
 <style>
-  .report-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;padding:1rem 0}
+  .report-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;padding:1rem 0}
   .report-filters label{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem;min-width:0}
-  .report-query{grid-column:1/-1}.report-filters input,.report-filters select,.report-filters button{font:inherit;padding:.6rem;border:1px solid var(--sl-color-gray-4);border-radius:.2rem;color:var(--sl-color-text);background:var(--sl-color-bg);min-width:0;min-height:44px}
+  .report-filters input,.report-filters select,.report-filters button{font:inherit;padding:.6rem;border:1px solid var(--sl-color-gray-4);border-radius:.2rem;color:var(--sl-color-text);background:var(--sl-color-bg);min-width:0;min-height:44px}
   .report-filters button{align-self:end}.report-filters :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  .report-advanced{grid-column:1/-1;border:0!important;padding:0!important}.report-advanced summary{cursor:pointer;font-size:.85rem;color:var(--sl-color-gray-2)}
+  .report-advanced>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin-top:1rem}
   .report-list{list-style:none;padding:0}.report-list>li{border-top:1px solid var(--sl-color-gray-5);padding:1.3rem 0}
   .report-list h2{font-size:1.3rem;margin:0}.report-list p{margin:.5rem 0}.report-meta,.report-tags{font-size:.85rem;color:var(--sl-color-gray-2)}
-  [hidden]{display:none!important}@media(max-width:40rem){.report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  [hidden]{display:none!important}@media(max-width:40rem){.report-filters{grid-template-columns:1fr}.report-advanced>div{grid-template-columns:repeat(2,minmax(0,1fr))}.report-filters button{justify-self:start}}
 </style>
