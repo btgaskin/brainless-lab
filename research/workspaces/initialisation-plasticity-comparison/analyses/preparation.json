@@ -1,0 +1,44 @@
+{
+  "status": "prepared",
+  "plans": [
+    {
+      "plan": "falandays-tracking-scale",
+      "path": "plans/falandays-tracking-scale.toml",
+      "targets": 20,
+      "trials": 2560,
+      "sha256": "abe0823269a110e31f084b6fcf82703b17ab85c0a49a596001e25b8c36dcde16"
+    },
+    {
+      "plan": "falandays-pong-scale",
+      "path": "plans/falandays-pong-scale.toml",
+      "targets": 20,
+      "trials": 2560,
+      "sha256": "b5c14eac8c6949f5da07b14355778c6eaf4469ca2cffb360a863800414ced513"
+    },
+    {
+      "plan": "sorn-tracking-scale",
+      "path": "plans/sorn-tracking-scale.toml",
+      "targets": 20,
+      "trials": 2560,
+      "sha256": "5ebf55e810ec52da4692dbb6d0265c9ebd0563b4b3a606159e222ff5c040c34e"
+    },
+    {
+      "plan": "sorn-pong-scale",
+      "path": "plans/sorn-pong-scale.toml",
+      "targets": 20,
+      "trials": 2560,
+      "sha256": "8c0b5ae42249ada0dbe1a1d183f1014ffbbdb9ecea3da3ca619e800a3145ae04"
+    }
+  ],
+  "total_trials": 10240,
+  "worlds": 256,
+  "independent_blocks_per_task": 32,
+  "port_degree": 6,
+  "initial_states_checked": 2560,
+  "paired_worlds": true,
+  "fresh_worlds": true,
+  "zero_scale_excluded": true,
+  "simulations_started": false,
+  "source_sha256": "d203e2e9b6fd6cd14aa7470e4ab4e2736d7925d6eb33611a9f3caa9e6f840e25",
+  "original_seed_inventory_sha256": "6a64b7dda9bf8cf97f53eabaa83ce96da6133ac0b776aa3e0f184c0dad362f60"
+}

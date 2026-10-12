@@ -1,0 +1,50 @@
+format = "brainlesslab-workspace"
+format_version = 1
+id = "initialisation-plasticity-comparison"
+title = "Recurrent scale and adaptation in Falandays and SORN"
+question = "How do recurrent scale and local adaptation interact across Falandays and SORN under shared task worlds and covered ports?"
+authors = [
+    "Ben Gaskin",
+]
+tags = [
+    "falandays",
+    "sorn",
+    "initialisation",
+    "plasticity",
+    "planned",
+]
+records_directory = "records"
+
+[[references]]
+id = "falandays-tracking-scale"
+kind = "plan"
+path = "plans/falandays-tracking-scale.toml"
+sha256 = "abe0823269a110e31f084b6fcf82703b17ab85c0a49a596001e25b8c36dcde16"
+
+[[references]]
+id = "falandays-pong-scale"
+kind = "plan"
+path = "plans/falandays-pong-scale.toml"
+sha256 = "b5c14eac8c6949f5da07b14355778c6eaf4469ca2cffb360a863800414ced513"
+
+[[references]]
+id = "sorn-tracking-scale"
+kind = "plan"
+path = "plans/sorn-tracking-scale.toml"
+sha256 = "5ebf55e810ec52da4692dbb6d0265c9ebd0563b4b3a606159e222ff5c040c34e"
+
+[[references]]
+id = "sorn-pong-scale"
+kind = "plan"
+path = "plans/sorn-pong-scale.toml"
+sha256 = "8c0b5ae42249ada0dbe1a1d183f1014ffbbdb9ecea3da3ca619e800a3145ae04"
+
+[[references]]
+id = "protocol"
+kind = "note"
+path = "notes/protocol.md"
+
+[[references]]
+id = "sorn-source-review"
+kind = "note"
+path = "notes/sorn-source-review.md"

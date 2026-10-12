@@ -1,0 +1,622 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "sorn-pong-scale"
+operation = "sweep"
+question = "How do recurrent scale and local adaptation interact across Falandays and SORN?"
+version = "1"
+evidence = "planned"
+diagnostic = false
+
+[[targets]]
+id = "s-0.03-both-adapting"
+label = "both adapting, scale 0.03"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.03
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.03-thresholds-adapting"
+label = "thresholds adapting, scale 0.03"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.03
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.03-synapses-adapting"
+label = "synapses adapting, scale 0.03"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.03
+eta_stdp = 0.001
+eta_ip = 0.0
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.03-both-frozen"
+label = "both frozen, scale 0.03"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_plasticity" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.03
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-both-adapting"
+label = "both adapting, scale 0.1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.1
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-thresholds-adapting"
+label = "thresholds adapting, scale 0.1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.1
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-synapses-adapting"
+label = "synapses adapting, scale 0.1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.1
+eta_stdp = 0.001
+eta_ip = 0.0
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.1-both-frozen"
+label = "both frozen, scale 0.1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_plasticity" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.1
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.3-both-adapting"
+label = "both adapting, scale 0.3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.3
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.3-thresholds-adapting"
+label = "thresholds adapting, scale 0.3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.3
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.3-synapses-adapting"
+label = "synapses adapting, scale 0.3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.3
+eta_stdp = 0.001
+eta_ip = 0.0
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.3-both-frozen"
+label = "both frozen, scale 0.3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_plasticity" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.3
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-both-adapting"
+label = "both adapting, scale 1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-thresholds-adapting"
+label = "thresholds adapting, scale 1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-synapses-adapting"
+label = "synapses adapting, scale 1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.0
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-1-both-frozen"
+label = "both frozen, scale 1"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_plasticity" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-3-both-adapting"
+label = "both adapting, scale 3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 3.0
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-3-thresholds-adapting"
+label = "thresholds adapting, scale 3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 3.0
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-3-synapses-adapting"
+label = "synapses adapting, scale 3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 3.0
+eta_stdp = 0.001
+eta_ip = 0.0
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-3-both-frozen"
+label = "both frozen, scale 3"
+pairing_key = "pong-comparison-worlds"
+construction_key = "pong-sorn-construction"
+mechanism_key = "pong-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_plasticity" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 3.0
+eta_stdp = 0.001
+eta_ip = 0.001
+
+[targets.composition.task]
+kind = "pong"
+
+[targets.composition.task.options]
+
+[evaluation]
+blocks = 32
+trials_per_block = 4
+warmup = 0
+construction_scope = "block"
+root_seed = 2026101201
+seed_partition = "initialisation-plasticity-comparison-v1"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"
