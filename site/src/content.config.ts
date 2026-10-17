@@ -184,6 +184,13 @@ export const collections = {
     schema: docsSchema({
       extend: z.object({
         legacy: z.boolean().default(false),
+        experiment_article: z.object({
+          authors: z.array(z.string().min(1)).min(1),
+          date: z.string().date(),
+          updated: z.string().date().optional(),
+          evidence_state: evidenceStateSchema,
+          report: z.string().regex(/^\/reports\/[a-z0-9-]+\/v[1-9]\d*\/$/),
+        }).optional(),
         experimental: experimentalSchema.optional(),
         research: researchSchema.optional(),
       }),

@@ -4,6 +4,10 @@ import { familyLabels } from './familyLabels';
 
 const entry = Astro.locals.starlightRoute.entry;
 const experimental = entry.data.experimental;
+const article = entry.data.experiment_article;
+const formatDate = (date: string) => new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+}).format(new Date(date));
 
 const titleCase = (value: string) =>
   value
@@ -13,6 +17,13 @@ const titleCase = (value: string) =>
 ---
 
 <DefaultPageTitle />
+
+{article && <div class="experiment-byline" aria-label="Article details">
+  <p>By {article.authors.join(', ')} · <time datetime={article.date}>{formatDate(article.date)}</time>
+    {article.updated && <> · Updated <time datetime={article.updated}>{formatDate(article.updated)}</time></>}
+  </p>
+  <p>{titleCase(article.evidence_state)} study · <a href={article.report}>Full report and data</a></p>
+</div>}
 
 {
   entry.data.legacy && (
@@ -43,6 +54,8 @@ const titleCase = (value: string) =>
 }
 
 <style>
+  .experiment-byline { margin-top: 1rem; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+  .experiment-byline a { margin: 0; }
   .page-label {
     margin-top: 1.25rem;
     border: 1px solid var(--sl-color-hairline);

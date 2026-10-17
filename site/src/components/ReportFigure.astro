@@ -1,0 +1,18 @@
+---
+import { loadPublications } from '../lib/reports';
+import { presentReport } from '../lib/report-presentation';
+
+interface Props { report: string; revision: number; view: string }
+const { report: id, revision, view } = Astro.props;
+const report = loadPublications().find(report => report.id === id && report.revision === revision);
+if (!report) throw new Error(`Missing report: ${id}/v${revision}`);
+const figure = [...presentReport(report).body_html.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)]
+  .find(match => match[0].includes(`id="view-${view}"`))?.[0];
+if (!figure) throw new Error(`Missing report figure: ${id}/v${revision}/${view}`);
+---
+<div class="study-figure" set:html={figure} />
+<style>
+  .study-figure :global(figure) { margin: 2rem 0; }
+  .study-figure :global(img) { display: block; width: 100%; height: auto; background: white; }
+  .study-figure :global(figcaption) { margin-top: .75rem; color: var(--sl-color-gray-2); font-size: .85rem; line-height: 1.6; }
+</style>
