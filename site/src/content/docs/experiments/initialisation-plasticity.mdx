@@ -1,177 +1,85 @@
 ---
-title: Recurrent scale and adaptation
-description: What Falandays and SORN networks reveal about initial weights, local plasticity and performance on Tracking and Pong.
+title: Initial weights and plasticity
+description: A comparison of frozen and adapting networks on Pong and Tracking, with a follow-up using SORN.
 experiment_article:
   authors: [Ben Gaskin]
   date: '2026-10-17'
+  updated: '2026-10-18'
   evidence_state: exploratory
   report: /reports/initialisation-plasticity-comparison/v3/
 ---
 
-import ReportFigure from '../../../components/ReportFigure.astro';
+Changing a network's weights as it runs can improve its performance, but the benefit
+depends on where it starts and what it is doing. In our [Falandays](/benchmarks/models/falandays/) experiments,
+frozen weights worked better on Pong across the tested initialisation settings.
+On Tracking, the advantage changed direction with the starting weight scale.
 
-When does local plasticity improve a network's task performance? We compared
-[Falandays](/benchmarks/models/falandays/) and [SORN](/benchmarks/models/sorn/)
-networks while varying recurrent connection strength and independently enabling
-synaptic and intrinsic adaptation. Synaptic adaptation changes connection weights;
-intrinsic adaptation changes a node's activity target or firing threshold.
+The investigation began with an observation from [Marc Bacvanski](https://mbacvanski.xyz):
+smaller initial weights could allow frozen Falandays networks to outperform adapting
+ones. This raises a question we want to pursue: how much does plasticity help a
+network reach a useful operating range, and how much does it help once it gets there?
 
-The value of adaptation depends on the strength setting, the mechanism and the
-task. In several comparisons, changing recurrent strength reverses whether an
-adaptation rule helps or hinders performance.
+## Two findings in Falandays networks
 
-## Main findings
+We compared networks whose connection weights could change with networks whose
+weights stayed fixed. Both retained the same rule for adapting each node's activity
+target. We repeated this comparison across five initial weight scales.
 
-The comparison shows three main patterns:
+On Pong, frozen weights performed better at every tested scale. The network
+controls a paddle to intercept a ball. Freezing its weights increased the mean hit
+rate by roughly 14–19 percentage points compared with allowing them to adapt.
+This pattern appeared in the original sweep and again in a larger follow-up with
+fresh seeds and standardised sensory and output connections.
 
-- Falandays networks with frozen synapses outperform those with adapting synapses
-  on Pong at every sampled scale, while intrinsic adaptation remains active.
-- On Tracking, the same comparison reverses: frozen synapses help at scale 0.3,
-  while adapting synapses help at scales 1 and 3.
-- SORN shows its clearest reversal in threshold adaptation on Pong. It reduces
-  hit rate at the two smallest recurrent budgets and improves it at budget 1.
+On Tracking, the preferred policy depended on the initial weights. Here the
+network follows a moving stimulus around a circle. Frozen weights performed better
+at an intermediate starting scale; adapting weights performed better at the two
+largest scales tested. The two smallest scales gave no clear advantage to either policy.
 
-These results come from 10,240 completed trials across 80 conditions, with no
-failures. Each condition has 32 independent wiring blocks and four reset trials
-per block. They describe an exploratory comparison on these two tasks.
+Together, these results make initialisation part of the plasticity question.
+The same weight-update rule can help or hinder performance under different
+starting conditions and tasks.
 
-## The question
+## A comparison with SORN
 
-[Marc Bacvanski](https://mbacvanski.xyz) prompted this investigation by observing
-that smaller initial weights could favour frozen Falandays networks. His observation
-raises a useful distinction: adaptation may bring a network into a productive
-operating range, and continuing adaptation may have a different value once it gets there.
+We also ran [SORN](/benchmarks/models/sorn/) networks on the same two tasks. Their clearest pattern involved
+changes to firing thresholds: on Pong, threshold adaptation reduced performance
+at small recurrent-strength settings and improved it at an intermediate setting.
+The effects of freezing weights were generally smaller, and the Tracking results
+gave little evidence of a consistent adaptation benefit.
 
-Our [initial four-task sweep](/reports/initialisation-plasticity/v5/) explored
-weight initialisation and plasticity in Falandays networks. The follow-up presented
-here concentrates on Tracking and Pong, adds SORN, and increases the number of
-independent wiring blocks from eight to 32.
+This comparison broadens the question to the different processes grouped under
+“plasticity”. In SORN, we varied both initial and maintained recurrent strength,
+so this is a comparison of operating conditions rather than an exact repeat of
+the Falandays initialisation test.
 
-## What we compared
+## The next question
 
-The tasks test two forms of continuous control. In [Tracking](/benchmarks/tasks/tracking/),
-the network moves an observer to follow a stimulus around a circle. In
-[Pong](/benchmarks/tasks/pong/), it moves a paddle to intercept a ball using sensory
-inputs that encode the ball's bearing.
+These experiments compare networks that adapt or stay frozen from the beginning.
+They leave open whether an initial period of adaptation could establish useful
+dynamics that later updates disrupt.
 
-For each model and task, we crossed five strength settings—0.03, 0.1, 0.3, 1 and 3—with
-four adaptation policies:
+The next direct test would let paired networks adapt for the same initial period,
+then freeze one while the other continues adapting. Separate tests for weights
+and activity targets or thresholds would show which ongoing updates help.
+Recording their activity alongside task performance would help explain why.
 
-| Policy | Synapses | Intrinsic adaptation |
-| --- | --- | --- |
-| Both adapting | Adapting | Adapting |
-| Intrinsic adaptation only | Frozen | Adapting |
-| Synapses adapting | Adapting | Frozen |
-| Both frozen | Frozen | Frozen |
+<details>
+<summary>Study design and full results</summary>
 
-Intrinsic adaptation changes activity targets in Falandays networks and firing
-thresholds in SORN. The figures label the intrinsic-only policy “thresholds adapting”.
-Freezing takes effect before the first neural frame.
-All networks have 64 nodes and six connections at every active sensory and output
-port. SORN uses 53 excitatory and 11 inhibitory nodes.
+The follow-up compares two models, two tasks, five strength settings and four
+adaptation policies. Each condition uses 32 independent wiring blocks, with four
+fully reset trials per block. All 10,240 trials completed. The results are exploratory;
+the reported intervals are pointwise 95% block-bootstrap intervals.
 
-The scale axes have different meanings. Falandays scales initial recurrent weights.
-SORN varies the excitatory incoming row-sum budget, which controls both initial
-weights and the strength maintained by subsequent normalisation. SORN's synaptic
-branch includes STDP, pruning and normalisation. Its native learning rates stay
-fixed, so changing the budget also changes the relative size of an STDP update.
-Equal axis values therefore describe different model settings. The paired
-comparisons measure the effect of adaptation within each model.
+The [full comparison report](/reports/initialisation-plasticity-comparison/v3/)
+contains all policy curves, numerical contrasts, uncertainty estimates, calibration
+details and reproducibility downloads. It also examines how weight adaptation
+interacts with activity-target or threshold adaptation.
 
-Within each model, task and block, conditions share construction draws and world
-streams. The models share task worlds, with their own wiring and local equations.
+The [original four-task report](/reports/initialisation-plasticity/v5/) retains the
+earlier sweep and its construction review. The follow-up used fresh seeds, more
+independent blocks and standardised connections; differences between studies
+combine those changes.
 
-## Tracking: the benefit changes direction
-
-Our main contrast subtracts the score with both mechanisms adapting from the score
-with only intrinsic adaptation active. Positive values favour frozen synapses;
-negative values favour synaptic adaptation.
-
-Tracking's `track_score` is the mean cosine of the observer's angular error:
-1 means perfect alignment, zero means perpendicular alignment and −1 means
-opposite alignment. Higher scores indicate better tracking.
-
-For Falandays, freezing synapses improves mean `track_score` by 0.278 at scale
-0.3, with a 95% interval of [0.181, 0.375]. At scales 1 and 3, the effects are
-−0.336 [−0.393, −0.278] and −0.399 [−0.458, −0.335]. The two smallest scales
-have intervals spanning zero.
-
-<ReportFigure report="initialisation-plasticity-comparison" revision={3} view="tracking-contrasts" />
-
-The two mechanisms also interact. At scale 0.3, activity-target adaptation improves
-Falandays `track_score` by 0.525 [0.438, 0.603] when synapses are frozen. With
-synapses adapting, its effect becomes −0.111 [−0.153, −0.070]. This makes the
-four-policy comparison particularly informative.
-
-SORN's Tracking contrasts are smaller, and all their intervals include zero.
-This sweep supplies little evidence of a consistent adaptation benefit for SORN
-on Tracking at these budgets.
-
-## Pong: different mechanisms matter
-
-Pong's `hit_rate` is hits divided by hits plus misses. Falandays' frozen-synapse
-advantage ranges from 0.141 to 0.187 across the five scales: a gain of 14.1–18.7
-percentage points in mean hit rate. Every pointwise 95% interval is above zero. This preserves
-the direction seen in the original study, using fresh seeds and standardised ports.
-
-<ReportFigure report="initialisation-plasticity-comparison" revision={3} view="pong-contrasts" />
-
-SORN's clearest effects involve thresholds. With synapses adapting, threshold
-adaptation changes hit rate by −0.102 [−0.179, −0.029] at budget 0.03 and
-−0.100 [−0.172, −0.029] at 0.1. At budget 1, it improves hit rate by
-0.086 [0.050, 0.124]. The corresponding comparisons with frozen synapses have
-the same directions and intervals excluding zero.
-
-SORN's synaptic-freezing effects are generally smaller. Only budget 1 has an
-interval above zero: 0.027 [0.006, 0.049]. The full report includes
-[all four policy curves and numerical tables](/reports/initialisation-plasticity-comparison/v3/).
-
-## Reading the variation
-
-The figures retain every sampled point on a logarithmic strength axis. Intervals
-come from 5,000 bootstrap resamples of the 32 independent blocks, after averaging
-the four reset trials within each block. They are pointwise 95% percentile
-intervals for individual comparisons. They do not adjust for examining multiple
-settings, so the sweep is best used to identify patterns for follow-up tests.
-
-The construction review of the original study found one disconnected Tracking
-input in one wiring block. Removing that block preserved the broad pattern.
-The follow-up checks six connections at every active port. It also changes seeds
-and block count, so the difference between studies combines those changes.
-
-Tracking is scored over 2,000 world ticks and Pong over 7,200, with no warm-up
-and one neural frame per world tick. Runs use CPU64 ordered arithmetic. The report
-retains raw outcomes alongside null-adjusted normalised estimates, calibration
-status and scoring windows. Each task uses a matching 1,024-trajectory empirical
-calibration, with worlds disjoint from the study. Negative adjusted scores remain
-visible in the tables.
-
-## What we can take forward
-
-The results make a case for measuring synaptic and intrinsic adaptation separately
-across recurrent strength settings. On Falandays Tracking, the same activity-target
-rule helps with frozen synapses and hinders performance with adapting synapses at
-scale 0.3. On SORN Pong, the threshold rule changes from harmful to helpful as the
-recurrent budget changes. An overall “plasticity on/off” score would conceal these
-interactions.
-
-Marc's operating-range explanation is a promising next question. These sweeps
-apply each policy from the first frame, leaving the contribution of an initial
-adaptation period unresolved. A direct follow-up would give paired conditions
-the same adaptation history, then freeze synapses, intrinsic adaptation or both
-at prespecified times. Fresh blocks and recordings of activity, recurrent strength
-and thresholds would connect the changes in task performance to network dynamics.
-
-For SORN, a pure initial-weight test would also need a separate construction axis
-that holds the maintained recurrent budget fixed.
-
-## Report and reproduction
-
-The [comparison report, revision 3](/reports/initialisation-plasticity-comparison/v3/)
-contains all policy curves, outcome and contrast tables, analysis methods and
-downloads. Its package retains the four execution records, plans, seeds, trial
-tables, source snapshots and calibrations. The [original report, revision 5](/reports/initialisation-plasticity/v5/)
-preserves the four-task sweep and construction review.
-
-The comparison ran on 14 October 2026 (Australia/Sydney). This article is the
-17 October docs edition; the linked report revisions preserve their exported contents.
+</details>

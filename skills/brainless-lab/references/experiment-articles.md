@@ -51,6 +51,13 @@ so subsequent exports do not silently change the article's supporting evidence.
 
 ## Narrative and figures
 
+Choose a small number of findings that form one clear line of inquiry. Explain each
+once, with just enough evidence to understand its meaning. Keep secondary contrasts,
+full methods, construction history and dense multi-panel figures in the linked
+report, or place a short methods note in a collapsed details block. Introduce a
+comparison model where it changes the interpretation. The article should remain
+understandable without opening the detail, while making that evidence easy to reach.
+
 Lead with the findings and their meaning. Discuss surprising results when they help
 explain the investigation; surprise is optional framing. Then explain the motivating question,
 comparison, results, uncertainty and next discriminating experiment. Attribute

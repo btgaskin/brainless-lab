@@ -147,7 +147,7 @@ export default defineConfig({
         {
           label: 'Experiments',
           items: [
-            { label: 'Recurrent scale and adaptation', slug: 'experiments/initialisation-plasticity' },
+            { label: 'Initial weights and plasticity', slug: 'experiments/initialisation-plasticity' },
             { label: 'Full reports and data', link: '/reports/' },
           ],
         },
