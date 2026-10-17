@@ -600,7 +600,9 @@ def _table(headers, rows) -> str:
 
 
 def _view(
-    draft: Path, view: ViewSpec, records: tuple[RecordView, ...],
+    draft: Path,
+    view: ViewSpec,
+    records: tuple[RecordView, ...],
     renderer_version: int = RENDERER_VERSION,
 ) -> str:
     if renderer_version == 1:
@@ -734,7 +736,9 @@ def _render_view(
             style_axis(axes)
         buffer = io.BytesIO()
         figure.savefig(
-            buffer, format="png", dpi=130,
+            buffer,
+            format="png",
+            dpi=130,
             metadata={"Software": f"BrainlessLab reports v{renderer_version}"},
         )
         alt = html.escape(view.alt or view.kind + " plot", quote=True)
@@ -796,7 +800,10 @@ margin-top:2rem;padding-top:1rem}summary{cursor:pointer;font-weight:600}
 
 
 def render_article(
-    draft: Path, spec: ReportSpec, records: tuple[RecordView, ...], *,
+    draft: Path,
+    spec: ReportSpec,
+    records: tuple[RecordView, ...],
+    *,
     renderer_version: int = RENDERER_VERSION,
 ) -> dict:
     from markdown_it import MarkdownIt
@@ -813,8 +820,10 @@ def render_article(
         if match:
             rendered.append(
                 _view(
-                    draft, next(v for v in spec.views if v.id == match[1]),
-                    records, renderer_version,
+                    draft,
+                    next(v for v in spec.views if v.id == match[1]),
+                    records,
+                    renderer_version,
                 )
             )
         else:
@@ -910,17 +919,20 @@ def _standalone(article: dict) -> bytes:
         template = Environment(autoescape=True).from_string(
             '<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>{{ title }} — BrainlessLab</title><style>{{ style|safe }}</style></head>'
+            "<title>{{ title }} — BrainlessLab</title><style>{{ style|safe }}</style></head>"
             '<body><main><header><p class="meta">BrainlessLab experiment report</p>'
             '<h1>{{ title }}</h1><p>{{ description }}</p><p class="meta">{{ authors }}</p>'
             '</header>{% if navigation %}<nav class="report-contents" aria-label="Report sections">'
-            '<strong>In this report</strong><ol>{{ navigation|safe }}</ol></nav>{% endif %}'
-            '{{ body|safe }}</main></body></html>'
+            "<strong>In this report</strong><ol>{{ navigation|safe }}</ol></nav>{% endif %}"
+            "{{ body|safe }}</main></body></html>"
         )
         return template.render(
-            title=article["title"], description=article["description"],
-            authors=", ".join(article["authors"]), style=STYLE_V2,
-            navigation=navigation, body=article["body_html"],
+            title=article["title"],
+            description=article["description"],
+            authors=", ".join(article["authors"]),
+            style=STYLE_V2,
+            navigation=navigation,
+            body=article["body_html"],
         ).encode()
     template = Environment(autoescape=True).from_string(
         '<!doctype html><html lang="en"><meta charset="utf-8">'

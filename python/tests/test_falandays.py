@@ -311,7 +311,10 @@ def test_fixed_degree_ports_cover_active_receptors_and_balance_outputs(count):
         np.testing.assert_array_equal(a.output_mask.sum(axis=0), [degrees[2]] * 2)
         b = construct(
             replace(config, recurrent_init_scale=3, lrate_wmat=0, lrate_targ=0),
-            count, 4, 2, np.random.default_rng(seed),
+            count,
+            4,
+            2,
+            np.random.default_rng(seed),
         )
         np.testing.assert_array_equal(b.weights, a.weights * 3)
         for name in ("recurrent_mask", "input_weights", "output_mask", "signs"):
@@ -330,7 +333,10 @@ def test_fixed_degree_ports_cover_active_receptors_and_balance_outputs(count):
 def test_bernoulli_port_mode_preserves_previous_seeded_construction(repair, expected):
     initial = construct(
         FalandaysConfig(port_wiring="bernoulli", repair_masks=repair),
-        8, 12, 2, np.random.default_rng(42),
+        8,
+        12,
+        2,
+        np.random.default_rng(42),
     )
     arrays = ("weights", "recurrent_mask", "input_weights", "output_mask", "signs")
     actual = hashlib.sha256(b"".join(getattr(initial, name).tobytes() for name in arrays))

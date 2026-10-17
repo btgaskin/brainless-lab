@@ -203,7 +203,7 @@ def test_renderer_versions_keep_old_publications_verifiable(draft, tmp_path):
     records = (read_record_view(draft.parents[1] / "records/sample-run"),)
     legacy = render_article(draft, spec, records, renderer_version=1)
     current = render_article(draft, spec, records)
-    assert '<h2>Question</h2>' in legacy["body_html"]
+    assert "<h2>Question</h2>" in legacy["body_html"]
     assert 'id="report-section-1"' in current["body_html"]
     assert 'aria-label="Report sections"' not in _standalone(legacy).decode()
     assert 'aria-label="Report sections"' in _standalone(current).decode()
