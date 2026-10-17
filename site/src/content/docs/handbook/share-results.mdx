@@ -49,6 +49,42 @@ Keep mutable local records and builds out of Git. Submit the complete exported r
 in a contribution PR. Explain its question, selection, evidence state, retention limits
 and local checks. Keep failed or excluded attempts visible when they affect the claim.
 
+## Add an experiment article
+
+A docs article gives readers a concise route through the findings. The exported
+report supplies the full tables, methods and downloads. For a worked example, read
+[Recurrent scale and adaptation](/experiments/initialisation-plasticity/).
+
+Create `site/src/content/docs/experiments/SLUG.mdx`. Its `experiment_article`
+frontmatter records `authors`, an ISO `date`, `evidence_state` and a versioned
+`report` route such as `/reports/REPORT_ID/v1/`. Quote date strings. Use `updated`
+for substantive changes after publication, keeping the original edition date.
+The shared page header renders these details.
+
+Lead with findings, then explain the question, controls, task outcomes, uncertainty
+and interpretation. Define mechanisms and score units before using them to explain
+results. Keep the next proposed experiment distinct from completed work.
+
+Use `ReportFigure.astro` to include a named raster view from an exported revision.
+It reuses the validated figure and caption, reserves image dimensions and links
+to the full-size image. Add the article to Experiments in `site/astro.config.mjs`.
+The project skill's `references/experiment-articles.md` contains a complete metadata
+and component example.
+
+For an editorial correction, update the docs article. When results, methods or
+report presentation change, export a new report revision, then review the article's
+claims, figures and revision links together. Earlier exported revisions stay intact.
+
+## Check the publication change
+
+Include complete exported packages for every report revision linked by the article.
+Review the staged file list and outgoing commits so the publication scope is clear.
+Keep unrelated changes separate. Run the site tests, typecheck and build from a
+clean checkout of the intended commit; this catches reliance on local untracked
+packages. Check the rendered article, figures and downloads at desktop and narrow
+widths. A successful build verifies packaging and rendering; content review checks
+the interpretation against the retained analysis.
+
 ## Review and website hosting
 
 Reports use the existing Astro/Starlight website and Cloudflare Pages deployment.

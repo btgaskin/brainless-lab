@@ -27,6 +27,8 @@ For a suggested experiment, related investigations or a shareable report, read
 [experiment workspaces](references/experiment-workspaces.md). It covers bounded
 resumption, linked runs, analysis receipts, retention decisions and publication.
 Keep the existing plan and runner; a workspace does not prescribe a research sequence.
+For a reader-facing article under Experiments, follow the metadata, figure and
+publication flow in [experiment articles](references/experiment-articles.md).
 
 ## Keep the core precise
 

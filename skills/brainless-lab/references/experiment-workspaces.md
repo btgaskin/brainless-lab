@@ -84,6 +84,8 @@ Export to `research/reports/REPORT_ID/vREVISION` with `report export DRAFT --rev
 authoring, presentation, core and declared supplement files in the contribution.
 Follow the [sharing guide](../../../site/src/content/docs/handbook/share-results.mdx)
 when preparing a PR.
+For a concise article in the site's Experiments section, continue with
+[experiment articles](experiment-articles.md) after validating the exported report.
 
 Describe reproduction capabilities separately: readable report, declared replication
 material, retained original analysis inputs, specified rerun and verified execution.
