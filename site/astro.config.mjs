@@ -145,6 +145,13 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Experiments',
+          items: [
+            { label: 'Recurrent scale and adaptation', slug: 'experiments/initialisation-plasticity' },
+            { label: 'Full reports and data', link: '/reports/' },
+          ],
+        },
+        {
           label: 'Understand the system',
           collapsed: true,
           items: [
