@@ -2,8 +2,10 @@
 
 Use the maintained renderer and site report pages for every report. Renderer version
 2 supplies the current offline layout. Version 1 remains supported for byte-verified
-validation of existing publications. Export changed presentation as a new revision;
+validation of existing publications. Export changes to the offline article as a new revision;
 preserve earlier articles, figures, receipts and release inventories.
+Shared site navigation and layout may improve around these validated exports without
+changing their bytes or revision identity.
 
 ## Charts
 
@@ -45,6 +47,10 @@ Report pages use readable prose, section navigation, labelled figures, horizonta
 scrollable wide tables and downloads grouped by purpose. Original run supplements
 remain accessible in an expandable list. Avoid exposing provenance hashes as the
 main reading experience; keep inventories and selection details available.
+Use one page title. Link to a concise experiment overview when its metadata names
+the report. Fold complete numerical tables behind labelled controls, retain their
+captions and exact cells, and bound scrolling within each expanded table. Keep
+catalogue controls and download lists independent of the surrounding prose styles.
 
 The site validates publications before deriving presentation. It extracts exact
 embedded raster bytes into content-hashed figure assets, reserves PNG dimensions,

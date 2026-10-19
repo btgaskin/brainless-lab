@@ -19,6 +19,16 @@ export function presentReport(report: PublishedReport) {
     sections.push({ href: `#${id}`, html });
     return `<h2 id="${id}">${html}</h2>`;
   });
+  // Starlight supplies the page title. Preserve a different authored heading.
+  const escapedTitle = report.article.title?.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+  body = body.replace(/^(\s*)<h1>([\s\S]*?)<\/h1>/, (heading, space, title) => title === escapedTitle ? space : heading);
+  body = body.replace(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g, (figure, attributes, contents: string) => {
+    if (!contents.includes('<table>')) return figure;
+    const caption = contents.match(/<figcaption>[\s\S]*?<\/figcaption>/)?.[0] ?? '';
+    const table = contents.replace(caption, '');
+    const rows = [...table.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].reduce((count, match) => count + [...match[1].matchAll(/<tr>/g)].length, 0);
+    return `<figure${attributes}><details class="report-data-table"><summary>View full data table${rows ? ` · ${rows} ${rows === 1 ? 'row' : 'rows'}` : ''}</summary>${table}</details>${caption}</figure>`;
+  });
   body = body.replace(/<img\b[^>]*>/g, (tag) => {
     const match = tag.match(/src="data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)"/);
     if (!match) throw new Error('report figures require embedded raster image bytes');

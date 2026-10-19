@@ -1,5 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
 import { downloadLabel, latestReports, loadPublications, reportHref, type PublishedReport } from '../../../lib/reports';
 import { formatBytes, presentReport } from '../../../lib/report-presentation';
 export function getStaticPaths() {
@@ -9,15 +10,17 @@ const { report } = Astro.props as { report: PublishedReport };
 const latest = latestReports(loadPublications()).find((entry) => entry.id === report.id)!;
 const isLatest = latest.revision === report.revision;
 const presentation = presentReport(report);
+const overview = (await getCollection('docs')).find(entry => entry.data.experiment_article?.report === reportHref(report.id, report.revision));
 const originals = report.downloads.filter(download => download.name.startsWith('run-data-'));
-const primary = report.downloads.filter(download => !download.name.startsWith('run-data-') && download.name !== 'release.json');
+const order = ['index.html', 'core.zip', 'analysis-data.zip'];
+const primary = report.downloads.filter(download => !download.name.startsWith('run-data-') && download.name !== 'release.json').sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
 ---
 <StarlightPage frontmatter={{ title: report.article.title, description: report.article.description, tableOfContents: false, pagefind: isLatest }}>
   <article class="experiment-report" data-pagefind-body={isLatest ? '' : undefined} data-pagefind-ignore={isLatest ? undefined : ''}>
     <header class="report-intro">
       <p class="report-meta">Experiment report · revision {report.revision}{report.article.authors.length > 0 && ` · ${report.article.authors.join(', ')}`}</p>
       {report.article.description && <p class="report-description">{report.article.description}</p>}
-      <p class="report-actions"><a href="/reports/">All reports</a><a href="#report-downloads">Downloads</a></p>
+      <p class="report-actions">{overview && <a href={`/${overview.id}/`}>Read overview</a>}<a href="/reports/">All reports</a><a href="#report-downloads">Data and downloads</a></p>
     </header>
     {!isLatest && <p>This is an earlier revision. <a href={reportHref(latest.id, latest.revision)}>Read revision {latest.revision}</a>.</p>}
     <div hidden>
@@ -27,7 +30,7 @@ const primary = report.downloads.filter(download => !download.name.startsWith('r
     {presentation.sections.length > 1 && <nav class="report-contents" aria-label="Report sections"><details open><summary>In this report</summary><ol>{presentation.sections.map(section => <li><a href={section.href} set:html={section.html} /></li>)}</ol></details></nav>}
     <div class="report-prose" set:html={presentation.body_html} />
     <aside id="report-downloads" class="report-package not-content" aria-label="Report downloads" data-pagefind-ignore>
-      <h2>Downloads and reproduction</h2>
+      <h2>Data and downloads</h2>
       <p>Read the article offline, or use the retained inputs to reproduce the study.</p>
       <dl>
         <dt>Simulation rerun</dt><dd>{report.capabilities.rerun_verified ? 'Verified' : report.capabilities.simulation_rerun_specified ? 'Recipe included' : 'Not specified'}</dd>
@@ -45,7 +48,7 @@ const primary = report.downloads.filter(download => !download.name.startsWith('r
   .experiment-report{min-width:0;--report-rule:var(--sl-color-hairline)}
   .report-intro{margin-bottom:2rem}.report-meta{font-size:.8rem;color:var(--sl-color-gray-2)}
   .report-description{font-size:1.12rem;line-height:1.65;max-width:65ch}
-  .report-actions{display:flex;gap:1.25rem;font-size:.85rem}
+  .report-actions{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.85rem}
   .report-contents{border-block:1px solid var(--report-rule);padding:1rem 0;margin:2rem 0 2.5rem}
   .report-contents summary{font-size:.85rem;font-weight:600;cursor:pointer}
   .report-contents details{border:0;padding:0;margin:0}
@@ -68,12 +71,15 @@ const primary = report.downloads.filter(download => !download.name.startsWith('r
   .report-prose :global(.report-figure-link){display:block;padding:0!important;outline-offset:4px}
   .report-prose :global(figure){margin:2rem 0;scroll-margin-top:6rem}
   .report-prose :global(figcaption){margin-top:.65rem;font-size:.8rem;line-height:1.55;color:var(--sl-color-gray-2)}
-  .report-prose :global(.table-wrap){overflow-x:auto;max-width:100%;border:1px solid var(--report-rule);margin:1.5rem 0}
+  .report-prose :global(.table-wrap){overflow:auto;max-height:32rem;max-width:100%;border:1px solid var(--report-rule);margin:1rem 0}
+  .report-prose :global(.report-data-table){margin:0;border:1px solid var(--report-rule);padding:1rem}
+  .report-prose :global(.report-data-table table){width:max-content;min-width:100%}
+  .report-prose :global(.report-data-table td){white-space:nowrap}
   .report-prose :global(table){font-size:.85rem;width:100%;border-collapse:collapse}
   .report-prose :global(th),.report-prose :global(td){padding:.65rem .8rem;border-bottom:1px solid var(--report-rule);text-align:left;vertical-align:top;overflow-wrap:anywhere}
   .report-prose :global(th){background:var(--sl-color-bg-sidebar);font-weight:600;font-size:.78rem}
   .report-prose :global(pre){overflow-x:auto}.report-prose :global(details){margin-top:2rem;border-top:1px solid var(--report-rule);padding-top:1rem}
   .report-prose :global(summary){cursor:pointer;font-weight:600}
   @media(max-width:40rem){.report-contents ol{grid-template-columns:1fr}.report-package dl{grid-template-columns:1fr}.report-package dd{margin-bottom:.5rem}.report-downloads li{flex-wrap:wrap;gap:.25rem}.report-prose :global(h2){font-size:1.6rem}}
-  @media print{.report-contents,.report-actions,.report-package{display:none}.report-prose :global(figure){break-inside:avoid}.report-prose :global(.table-wrap){overflow:visible}}
+  @media print{.report-contents,.report-actions,.report-package{display:none}.report-prose :global(figure){break-inside:avoid}.report-prose :global(.table-wrap){overflow:visible;max-height:none}}
 </style>

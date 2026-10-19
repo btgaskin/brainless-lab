@@ -79,7 +79,8 @@ declared interface, validation rule, or scoring definition.
 Report pages and custom figures follow the maintained
 [report presentation guide](../skills/brainless-lab/references/report-presentation.md).
 Use shared chart styling, retain numerical meaning and verify loading at the final
-page width. Presentation changes receive a new immutable report revision.
+page width. Changes to exported articles receive a new immutable report revision;
+shared site layout changes preserve the existing exports.
 
 Before merging prose, check:
 

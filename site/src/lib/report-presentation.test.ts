@@ -35,3 +35,24 @@ test('rejects unrecognised image sources and uses readable download sizes', () =
   expect(formatBytes(1024)).toBe('1.0 KiB');
   expect(formatBytes(2 * 1024 * 1024)).toBe('2.0 MiB');
 });
+
+test('shows the page title once and retains differently titled authored headings', () => {
+  const source = report('<h1>Weights &amp; plasticity</h1><h2>Findings</h2>');
+  source.article.title = 'Weights & plasticity';
+  expect(presentReport(source).body_html).not.toContain('<h1>');
+  source.article.title = 'Another title';
+  expect(presentReport(source).body_html).toContain('<h1>Weights &amp; plasticity</h1>');
+});
+
+test('folds numerical tables while retaining exact values, captions and anchor identities', () => {
+  const table = '<div class="table-wrap" tabindex="0"><table><tbody><tr><td>-0.123456789</td><td>source-hash</td></tr></tbody></table></div>';
+  const caption = '<figcaption>Independent block means.</figcaption>';
+  const source = report(`<figure id="view-results">${table}${caption}</figure>`);
+  const before = source.article.body_html;
+  const view = presentReport(source).body_html;
+  expect(view).toContain('id="view-results"');
+  expect(view).toContain('<summary>View full data table · 1 row</summary>');
+  expect(view).toContain(table);
+  expect(view).toContain(`</details>${caption}`);
+  expect(source.article.body_html).toBe(before);
+});
