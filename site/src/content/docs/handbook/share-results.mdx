@@ -49,11 +49,24 @@ Keep mutable local records and builds out of Git. Submit the complete exported r
 in a contribution PR. Explain its question, selection, evidence state, retention limits
 and local checks. Keep failed or excluded attempts visible when they affect the claim.
 
-## Add an experiment article
+## Publish the article
 
-A docs article gives readers a concise route through the findings. The exported
-report supplies the full tables, methods and downloads. For a worked example, read
-[Initial weights and plasticity](/experiments/initialisation-plasticity/).
+The exported report is the reader-facing article. The [article list](/research/)
+automatically includes the latest revision, using its title, authors and description.
+Write that description as a short account of the question or finding. Replications
+use the same format, with links to the original study and an explanation of what changed.
+
+Keep proposed investigations in the article's further-work discussion. Add related
+article links when another contribution is published. For the current plasticity
+articles, the site adds these links through `RelatedResearch.astro`, preserving
+the original exported text.
+
+## Optional overview
+
+A separate overview can help synthesise several articles when there is enough
+material to warrant one. The existing
+[Initial weights and plasticity](/experiments/initialisation-plasticity/) summary
+retains its address for readers who already link to it.
 
 Create `site/src/content/docs/experiments/SLUG.mdx`. Its `experiment_article`
 frontmatter records `authors`, an ISO `date`, `evidence_state` and a versioned
@@ -67,7 +80,7 @@ results. Keep the next proposed experiment distinct from completed work.
 
 Use `ReportFigure.astro` to include a named raster view from an exported revision.
 It reuses the validated figure and caption, reserves image dimensions and links
-to the full-size image. Add the article to Experiments in `site/astro.config.mjs`.
+to the full-size image. Keep the Research sidebar focused on Articles and Contribute.
 The project skill's `references/experiment-articles.md` contains a complete metadata
 and component example.
 

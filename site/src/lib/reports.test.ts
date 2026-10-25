@@ -94,7 +94,9 @@ test('publication loader requires trusted regeneration before reading articles',
   expect(page).toContain('set:html={presentation.body_html}');
   expect(page).not.toContain('client:');
   const browse = await Bun.file(new URL('../pages/reports/index.astro', import.meta.url)).text();
-  expect(browse).toContain('aria-live="polite"');
-  expect(browse).toContain('history.replaceState');
-  expect(browse).toContain('max-width:40rem');
+  expect(browse).toContain('content="0;url=/research/"');
+  expect(browse).toContain('href="/research/"');
+  const articles = await Bun.file(new URL('../components/ResearchArticles.astro', import.meta.url)).text();
+  expect(articles).toContain('latestReports(loadPublications())');
+  expect(articles).toContain('reportHref(report.id, report.revision)');
 });

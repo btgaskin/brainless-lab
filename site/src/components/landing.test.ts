@@ -32,7 +32,7 @@ describe('landing-page structure', () => {
     for (const route of ['/tutorials/first-simulation/', '/benchmarks/tasks/']) {
       expect(hero).toContain(route);
     }
-    for (const route of ['/tutorials/reproducible-profile/', '/tutorials/compare-conditions/', '/platform-limits/', '/research/catalogue/']) {
+    for (const route of ['/tutorials/reproducible-profile/', '/tutorials/compare-conditions/', '/platform-limits/', '/research/', '/research/contribute/']) {
       expect(landing).toContain(route);
     }
   });

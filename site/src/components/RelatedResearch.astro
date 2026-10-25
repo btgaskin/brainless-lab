@@ -1,0 +1,19 @@
+---
+const { reportId } = Astro.props;
+const initialisation = reportId === 'initialisation-plasticity';
+const comparison = reportId === 'initialisation-plasticity-comparison';
+---
+{(initialisation || comparison) && <section class="related-research" aria-labelledby="related-research">
+  <h2 id="related-research">Related work</h2>
+  {initialisation
+    ? <p>The proposed SORN comparison is now available in <a href="/reports/initialisation-plasticity-comparison/v3/">Recurrent scale and adaptation: Falandays and SORN</a>. It uses fresh seeds, more independent wiring blocks and standardised sensory and output connections.</p>
+    : <p>This investigation builds on <a href="/reports/initialisation-plasticity/v5/">Initial weight scale and homeostatic plasticity</a>, a four-task Falandays study.</p>}
+  <h2 id="further-work">Further work</h2>
+  <p>A proposed timed-freezing experiment would ask which ongoing updates help after a shared period of adaptation. It would compare continued adaptation with freezing synapses, activity targets or thresholds, or both mechanisms, then score a common subsequent window. The protocol remains to be specified.</p>
+  <p>Related results and replications are welcome. <a href="/research/contribute/">Contribute an investigation</a>.</p>
+</section>}
+<style>
+  .related-research{border-top:1px solid var(--sl-color-hairline);margin-top:2.5rem;padding-top:1rem}
+  .related-research h2{font-size:1.6rem;scroll-margin-top:6rem}
+  .related-research p{line-height:1.75}
+</style>

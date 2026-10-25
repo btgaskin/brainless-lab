@@ -1,6 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { getCollection } from 'astro:content';
+import RelatedResearch from '../../../components/RelatedResearch.astro';
 import { downloadLabel, latestReports, loadPublications, reportHref, type PublishedReport } from '../../../lib/reports';
 import { formatBytes, presentReport } from '../../../lib/report-presentation';
 export function getStaticPaths() {
@@ -10,7 +10,6 @@ const { report } = Astro.props as { report: PublishedReport };
 const latest = latestReports(loadPublications()).find((entry) => entry.id === report.id)!;
 const isLatest = latest.revision === report.revision;
 const presentation = presentReport(report);
-const overview = (await getCollection('docs')).find(entry => entry.data.experiment_article?.report === reportHref(report.id, report.revision));
 const originals = report.downloads.filter(download => download.name.startsWith('run-data-'));
 const order = ['index.html', 'core.zip', 'analysis-data.zip'];
 const primary = report.downloads.filter(download => !download.name.startsWith('run-data-') && download.name !== 'release.json').sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
@@ -18,29 +17,33 @@ const primary = report.downloads.filter(download => !download.name.startsWith('r
 <StarlightPage frontmatter={{ title: report.article.title, description: report.article.description, tableOfContents: false, pagefind: isLatest }}>
   <article class="experiment-report" data-pagefind-body={isLatest ? '' : undefined} data-pagefind-ignore={isLatest ? undefined : ''}>
     <header class="report-intro">
-      <p class="report-meta">Experiment report · revision {report.revision}{report.article.authors.length > 0 && ` · ${report.article.authors.join(', ')}`}</p>
-      {report.article.description && <p class="report-description">{report.article.description}</p>}
-      <p class="report-actions">{overview && <a href={`/${overview.id}/`}>Read overview</a>}<a href="/reports/">All reports</a><a href="#report-downloads">Data and downloads</a></p>
+      {report.article.authors.length > 0 && <p class="report-meta">By {report.article.authors.join(', ')}</p>}
+      <p class="report-actions"><a href="/research/">All articles</a><a href="#report-downloads">Data and code</a></p>
     </header>
     {!isLatest && <p>This is an earlier revision. <a href={reportHref(latest.id, latest.revision)}>Read revision {latest.revision}</a>.</p>}
     <div hidden>
       <span data-pagefind-filter="workspace">{report.workspace}</span>
       {(['authors', 'tags', 'tasks', 'models', 'operations'] as const).flatMap((key) => report.article[key].map((value) => <span data-pagefind-filter={key}>{value}</span>))}
     </div>
-    {presentation.sections.length > 1 && <nav class="report-contents" aria-label="Report sections"><details open><summary>In this report</summary><ol>{presentation.sections.map(section => <li><a href={section.href} set:html={section.html} /></li>)}</ol></details></nav>}
+    {presentation.sections.length > 1 && <nav class="report-contents" aria-label="Article sections"><details><summary>In this article</summary><ol>{presentation.sections.map(section => <li><a href={section.href} set:html={section.html} /></li>)}</ol></details></nav>}
     <div class="report-prose" set:html={presentation.body_html} />
+    <RelatedResearch reportId={report.id} />
     <aside id="report-downloads" class="report-package not-content" aria-label="Report downloads" data-pagefind-ignore>
-      <h2>Data and downloads</h2>
-      <p>Read the article offline, or use the retained inputs to reproduce the study.</p>
-      <dl>
-        <dt>Simulation rerun</dt><dd>{report.capabilities.rerun_verified ? 'Verified' : report.capabilities.simulation_rerun_specified ? 'Recipe included' : 'Not specified'}</dd>
-        {!report.capabilities.rerun_verified && <><dt>Rerun verification</dt><dd>Not recorded</dd></>}
-        {(report.article.analysis_count ?? 0) > 0 && <><dt>Original analysis inputs</dt><dd>{report.capabilities.original_analysis_inputs_retained ? 'Included' : 'Regeneration required'}</dd></>}
-      </dl>
+      <h2>Data and code</h2>
+      <p>Read the article offline or download the supporting material.</p>
+      {report.capabilities.simulation_rerun_specified && <p>The replication download contains instructions and code for repeating the simulations.</p>}
       <ul class="report-downloads">{primary.map(download => <li><a href={download.href} download>{downloadLabel(download.name)}</a><span>{formatBytes(download.bytes)}</span></li>)}</ul>
       {originals.length > 0 && <details class="report-originals"><summary>Original run data <span>{originals.length} files · {formatBytes(originals.reduce((sum, file) => sum + file.bytes, 0))}</span></summary><ul class="report-downloads">{originals.map(download => <li><a href={download.href} download>{download.name}</a><span>{formatBytes(download.bytes)}</span></li>)}</ul></details>}
-      {report.downloads.filter(download => download.name === 'release.json').map(download => <p><a href={download.href} download>Package manifest</a> · {formatBytes(download.bytes)}</p>)}
-      <p><a href="/handbook/share-results/">Package contents and contribution process</a></p>
+      <details>
+        <summary>Version and reproduction details</summary>
+        <p>Revision {report.revision}. <a href={reportHref(latest.id, latest.revision)}>Latest version</a>.</p>
+        <dl>
+          <dt>Simulation rerun</dt><dd>{report.capabilities.rerun_verified ? 'Verified' : report.capabilities.simulation_rerun_specified ? 'Instructions included; independent rerun not recorded' : 'Not specified'}</dd>
+          {(report.article.analysis_count ?? 0) > 0 && <><dt>Original analysis inputs</dt><dd>{report.capabilities.original_analysis_inputs_retained ? 'Included' : 'Regeneration required'}</dd></>}
+        </dl>
+        {report.downloads.filter(download => download.name === 'release.json').map(download => <p><a href={download.href} download>File inventory and checksums</a> · {formatBytes(download.bytes)}</p>)}
+        <p><a href="/handbook/share-results/">Supporting file formats</a></p>
+      </details>
     </aside>
   </article>
 </StarlightPage>

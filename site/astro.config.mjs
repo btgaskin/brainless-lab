@@ -145,10 +145,10 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Experiments',
+          label: 'Research',
           items: [
-            { label: 'Initial weights and plasticity', slug: 'experiments/initialisation-plasticity' },
-            { label: 'Full reports and data', link: '/reports/' },
+            { label: 'Articles', slug: 'research' },
+            { label: 'Contribute', slug: 'research/contribute' },
           ],
         },
         {
@@ -190,8 +190,6 @@ export default defineConfig({
           items: [
             { label: 'Supported scope and qualification', slug: 'platform-limits' },
             { label: 'Research stages and evidence', slug: 'handbook/experiments-evidence' },
-            { label: 'Accepted runs', slug: 'research/catalogue' },
-            { label: 'Published reports', link: '/reports/' },
           ],
         },
         {
@@ -208,7 +206,8 @@ export default defineConfig({
               ],
             },
             { label: 'Planned capacity study', slug: 'benchmarks/probes/study' },
-            { label: 'Historical contribution process', slug: 'research' },
+            { label: 'Historical contribution process', slug: 'research/contribution-history' },
+            { label: 'Accepted-run catalogue', slug: 'research/catalogue' },
             { label: 'Archived capabilities', slug: 'experimental' },
           ],
         },

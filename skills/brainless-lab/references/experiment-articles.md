@@ -1,8 +1,13 @@
 # Experiment articles in the docs
 
-Use an experiment article for a readable account of the question, findings,
-interpretation and next experiment. The immutable report supplies detailed tables,
-analysis receipts and reproducibility downloads. The first worked example is
+The exported report is the public article, listed automatically at `/research/`.
+Keep Research navigation to Articles and Contribute. Use ordinary related-work
+links for follow-ups and replications, and keep proposed investigations within an
+article's further-work discussion. The current links live in `RelatedResearch.astro`.
+Retain methods and uncertainty in the article; version and reproduction metadata
+belong in its expandable Data and code details.
+
+An optional overview can synthesise several articles. The first worked example is
 `site/src/content/docs/experiments/initialisation-plasticity.mdx`.
 The public [sharing guide](../../../site/src/content/docs/handbook/share-results.mdx)
 connects report export, article preparation and publication checks.
@@ -45,7 +50,9 @@ methods where useful. Preparing a dated draft does not establish deployment.
 Use the existing evidence vocabulary: planned, exploratory, tuned, frozen,
 confirmed, promoted or retired. Publication alone does not change evidence state.
 
-Add the article to the top-level Experiments group in `site/astro.config.mjs`.
+The article list reads exported titles and authors. Give each report a concise
+description of its question or finding. An optional overview is an additional
+reading route; readers can open the full article directly from the list.
 Keep historical entries labelled under History. Link an explicit report revision
 so subsequent exports do not silently change the article's supporting evidence.
 
