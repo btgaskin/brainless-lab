@@ -6,12 +6,12 @@ experiment_article:
   date: '2026-10-17'
   updated: '2026-10-25'
   evidence_state: exploratory
-  report: /reports/initialisation-plasticity-comparison/v3/
+  report: /reports/initialisation-plasticity-comparison/v4/
 ---
 
 [Research](/research/) · Overview of the
-[initialisation study](/reports/initialisation-plasticity/v5/) and the
-[Falandays–SORN follow-up](/reports/initialisation-plasticity-comparison/v3/)
+[initialisation study](/reports/initialisation-plasticity/v6/) and the
+[Falandays–SORN follow-up](/reports/initialisation-plasticity-comparison/v4/)
 
 Changing a network's weights as it runs can improve its performance, but the benefit
 depends on where it starts and what it is doing. In our [Falandays](/benchmarks/models/falandays/) experiments,
@@ -68,7 +68,9 @@ then freeze one while the other continues adapting. Separate tests for weights
 and activity targets or thresholds would show which ongoing updates help.
 Recording their activity alongside task performance would help explain why.
 
-Read the [further work note](/reports/initialisation-plasticity-comparison/v3/#further-work)
+See the timed-freezing and lesion follow-up in
+[Adaptation under change](/reports/adaptation-under-change/v1/), read the
+[full comparison report](/reports/initialisation-plasticity-comparison/v4/),
 or [contribute a related investigation](/research/contribute/).
 
 <details>
@@ -79,14 +81,14 @@ adaptation policies. Each condition uses 32 independent wiring blocks, with four
 fully reset trials per block. All 10,240 trials completed. The results are exploratory;
 the reported intervals are pointwise 95% block-bootstrap intervals.
 
-The [full comparison report](/reports/initialisation-plasticity-comparison/v3/)
+The [full comparison report](/reports/initialisation-plasticity-comparison/v4/)
 contains all policy curves, numerical contrasts, uncertainty estimates, calibration
-details and reproducibility downloads. It also examines how weight adaptation
-interacts with activity-target or threshold adaptation.
+details and deterministic reconstitution specifications. It also examines how weight
+adaptation interacts with activity-target or threshold adaptation.
 
-The [original four-task report](/reports/initialisation-plasticity/v5/) retains the
-earlier sweep and its construction review. The follow-up used fresh seeds, more
-independent blocks and standardised connections; differences between studies
-combine those changes.
+The [original four-task report](/reports/initialisation-plasticity/v6/) retains the
+earlier sweep and its construction review as exploratory background. The follow-up used
+fresh seeds, more independent blocks and standardised connections; differences between
+studies combine those changes.
 
 </details>

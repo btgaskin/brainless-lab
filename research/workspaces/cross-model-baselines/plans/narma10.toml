@@ -1,0 +1,272 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "narma10"
+operation = "profile"
+question = "How do locally adapting reservoirs (Falandays, SORN) compare against canonical unplastic (ESN) and spiking (LIF static and plastic) baselines across closed-loop physical control (Tracking, Pong) and offline-decoded dynamical capacity (NARMA-10, Linear Memory Capacity)?"
+version = "1"
+evidence = "planned"
+diagnostic = false
+
+[[targets]]
+id = "falandays-adapting"
+label = "Falandays adapting"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-falandays-construction"
+mechanism_key = "cmb-narma10-worlds-falandays-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "falandays-frozen"
+label = "Falandays frozen"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-falandays-construction"
+mechanism_key = "cmb-narma10-worlds-falandays-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = false
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "sorn-adapting"
+label = "SORN adapting"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-sorn-construction"
+mechanism_key = "cmb-narma10-worlds-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.1
+eta_stdp = 0.001
+eta_ip = 0.001
+learn_on = true
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "sorn-frozen"
+label = "SORN frozen"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-sorn-construction"
+mechanism_key = "cmb-narma10-worlds-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 0.1
+eta_stdp = 0.001
+eta_ip = 0.001
+learn_on = false
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "esn-sr05"
+label = "ESN (sr 0.5)"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-esn-construction"
+mechanism_key = "cmb-narma10-worlds-esn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "esn"
+
+[targets.composition.node.parameters]
+spectral_radius = 0.5
+leak_rate = 0.3
+port_mode = "fixed_degree"
+port_degree = 6
+learn_on = false
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "esn-sr09"
+label = "ESN (sr 0.9)"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-esn-construction"
+mechanism_key = "cmb-narma10-worlds-esn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "esn"
+
+[targets.composition.node.parameters]
+spectral_radius = 0.9
+leak_rate = 0.3
+port_mode = "fixed_degree"
+port_degree = 6
+learn_on = false
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "lif-static"
+label = "LIF static"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-lif-construction"
+mechanism_key = "cmb-narma10-worlds-lif-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+stdp_on = false
+homeostasis_on = false
+learn_on = false
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[[targets]]
+id = "lif-plastic"
+label = "LIF plastic"
+pairing_key = "cmb-narma10-worlds"
+construction_key = "cmb-narma10-worlds-lif-construction"
+mechanism_key = "cmb-narma10-worlds-lif-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+stdp_on = true
+homeostasis_on = true
+learn_on = true
+
+[targets.composition.task]
+kind = "narma10"
+
+[targets.composition.task.options]
+horizon = 300
+washout = 50
+
+[evaluation]
+blocks = 8
+trials_per_block = 10
+warmup = 0
+construction_scope = "block"
+root_seed = 5103
+seed_partition = "cross-model-baselines-v1"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"

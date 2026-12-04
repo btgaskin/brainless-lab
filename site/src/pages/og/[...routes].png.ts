@@ -2,15 +2,33 @@ import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
 import { OGImageRoute } from 'astro-og-canvas';
 import { homepageImage } from '../../og/homepage';
+import { loadPublications } from '../../lib/reports';
 
 const entries = await getCollection(
   'docs',
-  ({ data }) => import.meta.env.MODE !== 'production' || data.draft === false,
+  ({ id, data }) => id !== '404' && (import.meta.env.MODE !== 'production' || data.draft === false),
 );
 
-const pages = Object.fromEntries(
-  entries.map(({ id, data }) => [id || 'index', data]),
-);
+interface OgPageMeta {
+  title: string;
+  description?: string;
+}
+
+const reportEntries: [string, OgPageMeta][] = loadPublications().map((report) => [
+  `reports/${report.id}/v${report.revision}`,
+  {
+    title: report.article.title,
+    description: report.summary || report.article.description,
+  },
+]);
+
+const pages: Record<string, OgPageMeta> = Object.fromEntries([
+  ...entries.map(({ id, data }): [string, OgPageMeta] => [
+    id || 'index',
+    { title: data.title, description: data.description },
+  ]),
+  ...reportEntries,
+]);
 
 const truncate = (value: string | undefined, maxLength = 160) => {
   const characters = Array.from(value ?? '');

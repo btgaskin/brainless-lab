@@ -1,0 +1,79 @@
+{
+  "round": 1,
+  "decisions": [
+    {
+      "task": "tracking",
+      "round": 1,
+      "lower": 0.3,
+      "upper": 1.0,
+      "scale": 0.5477225575051661,
+      "reason": "primary-contrast crossing",
+      "adjacent_change": 0.3256433457824506
+    },
+    {
+      "task": "tracking",
+      "round": 1,
+      "lower": 0.03,
+      "upper": 0.1,
+      "scale": 0.05477225575051661,
+      "reason": "primary-contrast crossing",
+      "adjacent_change": 0.08028700174154019
+    },
+    {
+      "task": "pong",
+      "round": 1,
+      "lower": 0.1,
+      "upper": 0.3,
+      "scale": 0.17320508075688773,
+      "reason": "adjoining local extremum",
+      "adjacent_change": 0.07009752702008132
+    },
+    {
+      "task": "pong",
+      "round": 1,
+      "lower": 0.3,
+      "upper": 1.0,
+      "scale": 0.5477225575051661,
+      "reason": "adjoining local extremum",
+      "adjacent_change": 0.038363274196997976
+    },
+    {
+      "task": "cartpole_plank_easy",
+      "round": 1,
+      "lower": 0.3,
+      "upper": 1.0,
+      "scale": 0.5477225575051661,
+      "reason": "primary-contrast crossing",
+      "adjacent_change": 5.21875
+    },
+    {
+      "task": "cartpole_plank_easy",
+      "round": 1,
+      "lower": 0.1,
+      "upper": 0.3,
+      "scale": 0.17320508075688773,
+      "reason": "adjoining local extremum",
+      "adjacent_change": 11.15625
+    },
+    {
+      "task": "delayed_cue",
+      "round": 1,
+      "lower": 0.3,
+      "upper": 1.0,
+      "scale": 0.5477225575051661,
+      "reason": "adjoining local extremum",
+      "adjacent_change": 0.125
+    },
+    {
+      "task": "delayed_cue",
+      "round": 1,
+      "lower": 0.1,
+      "upper": 0.3,
+      "scale": 0.17320508075688773,
+      "reason": "adjoining local extremum",
+      "adjacent_change": 0.0625
+    }
+  ],
+  "independent_blocks": 8,
+  "input_selection": "analyses/selection-refinement-1.json"
+}

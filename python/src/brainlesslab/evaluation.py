@@ -12,14 +12,17 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
-from typing import TYPE_CHECKING, cast
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from .models.sorn import SORNConfig
-
-from .analysis import DECODABLE_TASKS, POINTS, ProbeEvent, ProbeTrial
+from .analysis import (
+    CONTINUOUS_TASKS,
+    DECODABLE_TASKS,
+    POINTS,
+    ContinuousTrial,
+    ProbeEvent,
+    ProbeTrial,
+)
 from .backend import admit_batch, initialise
 from .calibration import (
     CalibrationRecord,
@@ -29,6 +32,7 @@ from .calibration import (
     create_empirical_calibration,
     null_adjusted,
 )
+from .models._registry import get_model
 from .plans import ResolvedPlan, ResolvedTarget, digest, model_module, profile, resolve
 from .random import SCHEME, NoiseTape, seed_for
 from .results import EvaluationResult, TargetSummary, TrialResult
@@ -118,17 +122,7 @@ def _jobs(plan: ResolvedPlan) -> tuple[_Job, ...]:
 
 def _cohort(job: _Job) -> tuple[object, ...]:
     r, comp = job.resolved, job.resolved.target.composition
-    excitatory = (
-        max(
-            1,
-            min(
-                comp.count,
-                round(comp.count / (1 + cast("SORNConfig", r.model_config).inhibitory_fraction)),
-            ),
-        )
-        if comp.node.kind == "sorn"
-        else comp.count
-    )
+    descriptor = get_model(comp.node.kind)
     return (
         comp.task.kind,
         r.target.controller,
@@ -137,7 +131,7 @@ def _cohort(job: _Job) -> tuple[object, ...]:
         r.n_inputs,
         r.n_effectors,
         r.neural_frames,
-        excitatory,
+        *descriptor.cohort_key(r.model_config, comp.count),
     )
 
 
@@ -189,6 +183,10 @@ def _recording_admission(jobs: Sequence[_Job], execution: ExecutionSpec) -> int:
                     "probe_events requires a reservoir and a single binary probe episode"
                 )
             required += 3 * (comp.count * 16 + 1024)
+        elif execution.recording == "rc_states":
+            if comp.task.kind not in CONTINUOUS_TASKS or r.target.controller != "reservoir":
+                raise ValueError("rc_states requires a reservoir and a continuous RC benchmark")
+            required += r.horizon * (comp.count * 16 + 32) + 4096
         elif execution.recording == "replay":
             required += r.horizon * (comp.count * 32 + r.n_inputs * 32 + 4096)
     if required > execution.recording_budget_bytes:
@@ -205,17 +203,22 @@ def _trajectory_bytes(job: _Job, execution: ExecutionSpec, horizon: int) -> int:
     # reset copies, staging, plastic masks, scheduling and one random tile.
     # Compiler memory and the backend allocator's retained pool are not capped.
     n, ports = comp.count, r.n_inputs
-    model = 0 if r.target.controller != "reservoir" else 64 * (n * n + n * ports + 12 * n)
+    descriptor = get_model(comp.node.kind)
+    model = (
+        0
+        if r.target.controller != "reservoir"
+        else descriptor.memory_bytes(r.model_config, n, ports, r.n_effectors)
+    )
     world = (horizon + 1) * (
         64
         if comp.task.kind == "pong"
         else ports * 24
-        if comp.task.kind in (*DECODABLE_TASKS, "reversal_adaptation")
+        if comp.task.kind in (*DECODABLE_TASKS, "reversal_adaptation", *CONTINUOUS_TASKS)
         else 0
     )
     noise = (
         24 * execution.noise_tile_frames * n
-        if comp.node.kind == "falandays" and r.target.controller == "reservoir"
+        if r.target.controller == "reservoir" and descriptor.needs_noise(r.model_config)
         else 0
     )
     return model + world + noise + ports * 128 + 64 * 1024
@@ -277,7 +280,7 @@ def execute(
         )
     prepared_at = perf_counter()
     trials: dict[int, TrialResult] = {}
-    events, probe_trials, replays = [], [], {}
+    events, probe_trials, replays, continuous_trials = [], [], {}, []
     for key, group in groups.items():
         size = capacities[key]
         for start in range(0, len(group), size):
@@ -287,6 +290,7 @@ def execute(
             events.extend(batch[1])
             probe_trials.extend(batch[2])
             replays.update(batch[3])
+            continuous_trials.extend(batch[4])
     run_finished = perf_counter()
     if set(trials) != set(range(len(jobs))):
         raise RuntimeError("internal scheduler omitted a trial")
@@ -338,6 +342,7 @@ def execute(
             "construction_compile_run_seconds": run_finished - prepared_at,
             "total_seconds": perf_counter() - started,
         },
+        tuple(continuous_trials),
     )
 
 
@@ -409,11 +414,11 @@ def _run_batch(jobs, plan, execution, calibrations):
             permutations.append(np.arange(ports))
     permutation = upload(permutations, True)
     noise = upload(np.zeros((b, n))) if model is not None else None
-    noise_tile = (
-        upload(np.zeros((execution.noise_tile_frames, b, n)))
-        if model is not None and comp.node.kind == "falandays"
-        else None
+    descriptor = get_model(comp.node.kind)
+    needs_noise = model is not None and any(
+        descriptor.needs_noise(j.resolved.model_config) for j in jobs
     )
+    noise_tile = upload(np.zeros((execution.noise_tile_frames, b, n))) if needs_noise else None
     tapes = (
         [NoiseTape(_rng(j.mechanism_seed), n, execution.noise_tile_frames) for j in jobs]
         if noise_tile is not None
@@ -457,15 +462,61 @@ def _run_batch(jobs, plan, execution, calibrations):
         features = upload(np.zeros((b, 3, n)))
         counts = upload(np.zeros((b, 3)), True)
     intervention_masks = {}
+    lesion_node_masks: dict[tuple[int, str], np.ndarray] = {}
+    lesion_weight_masks: dict[tuple[int, str], np.ndarray] = {}
+    lesion_seeds: dict[tuple[int, str], int] = {}
     for slot, job in enumerate(jobs):
         for intervention in job.resolved.target.interventions:
             key = (intervention.tick, intervention.verb)
             intervention_masks.setdefault(key, np.zeros(b, np.int32))[slot] = 1
+            if intervention.verb == "lesion_nodes":
+                assert intervention.fraction is not None
+                seed = seed_for(
+                    evaluation.root_seed,
+                    evaluation.seed_partition,
+                    "lesion-nodes",
+                    job.resolved.target.mechanism_key,
+                    comp.node.kind,
+                    job.block,
+                    job.trial,
+                    intervention.tick,
+                )
+                lesion_seeds[(job.index, f"lesion_nodes@{intervention.tick}")] = seed
+                node_mask = lesion_node_masks.setdefault(key, np.zeros((b, n), np.int32))
+                count_lesion = max(1, min(n, round(intervention.fraction * n)))
+                chosen = _rng(seed).choice(n, size=count_lesion, replace=False)
+                node_mask[slot, chosen] = 1
+            elif intervention.verb == "lesion_weights":
+                assert intervention.fraction is not None
+                seed = seed_for(
+                    evaluation.root_seed,
+                    evaluation.seed_partition,
+                    "lesion-weights",
+                    job.resolved.target.mechanism_key,
+                    comp.node.kind,
+                    job.block,
+                    job.trial,
+                    intervention.tick,
+                )
+                lesion_seeds[(job.index, f"lesion_weights@{intervention.tick}")] = seed
+                weight_mask = lesion_weight_masks.setdefault(key, np.zeros((b, n, n), np.int32))
+                total_w = n * n
+                count_lesion = max(1, min(total_w, round(intervention.fraction * total_w)))
+                chosen = _rng(seed).choice(total_w, size=count_lesion, replace=False)
+                weight_mask[slot].reshape(-1)[chosen] = 1
     selected_masks = {key: upload(value, True) for key, value in intervention_masks.items()}
+    uploaded_lesion_nodes = {key: upload(value, True) for key, value in lesion_node_masks.items()}
+    uploaded_lesion_weights = {
+        key: upload(value, True) for key, value in lesion_weight_masks.items()
+    }
     mask = upload(np.zeros(b), True)
     replay = defaultdict(list)
-    old_cursors, old_ticks = np.zeros(b, np.int32), np.zeros(b, np.int32)
     maximum = max(j.resolved.horizon for j in jobs)
+    rc_states = (
+        np.zeros((b, maximum, n), dtype=np.float64) if execution.recording == "rc_states" else None
+    )
+    rc_recorded = np.zeros(b, dtype=np.int32)
+    old_cursors, old_ticks = np.zeros(b, np.int32), np.zeros(b, np.int32)
     for start in range(0, maximum, tile_ticks):
         ticks = min(tile_ticks, maximum - start)
         if noise_tile is not None:
@@ -496,6 +547,12 @@ def _run_batch(jobs, plan, execution, calibrations):
                         kernels.enable_flags(blind, mask)
                     elif verb == "shuffle_input":
                         kernels.enable_flags(shuffle, mask)
+                    elif verb == "lesion_nodes":
+                        assert model is not None
+                        model.lesion_nodes(mask, uploaded_lesion_nodes[(tick, verb)])
+                    elif verb == "lesion_weights":
+                        assert model is not None
+                        model.lesion_weights(mask, uploaded_lesion_weights[(tick, verb)])
                     else:
                         getattr(model, verb)(mask)
             if null:
@@ -529,6 +586,18 @@ def _run_batch(jobs, plan, execution, calibrations):
                 raise RuntimeError("task requires at least one neural frame")
             task.advance(effectors, active)
             kernels.filter_finite(active, finite, task.finite)
+            if model is not None and getattr(model, "supports_modulation", False):
+                model.modulate(task.modulator, active)
+                kernels.filter_finite(active, finite, task.finite)
+            if rc_states is not None:
+                assert model is not None
+                tick_index = start + offset
+                advanced = active.to_numpy()
+                activity = model.activity.to_numpy()
+                for slot in range(b):
+                    if advanced[slot] and tick_index < jobs[slot].resolved.horizon:
+                        rc_states[slot, tick_index] = activity[slot]
+                        rc_recorded[slot] = tick_index + 1
             if features is not None:
                 assert model is not None and schedule is not None and counts is not None
                 kernels.capture_events(
@@ -590,7 +659,7 @@ def _run_batch(jobs, plan, execution, calibrations):
     snapshot, model_finite = task.snapshot(), finite.to_numpy()
     feature_values = features.to_numpy() if features is not None else None
     feature_counts = counts.to_numpy() if counts is not None else None
-    results, events, probe_trials = [], [], []
+    results, events, probe_trials, continuous_trials = [], [], [], []
     for slot, job in enumerate(jobs):
         r, target = job.resolved, job.resolved.target
         ticks = int(snapshot["ticks"][slot])
@@ -610,6 +679,9 @@ def _run_batch(jobs, plan, execution, calibrations):
             seeds["control"] = f"{control_seeds[slot]:064x}"
         if job.index in shuffle_seeds:
             seeds["input_shuffle"] = f"{shuffle_seeds[job.index]:064x}"
+        for (job_idx, label), lseed in lesion_seeds.items():
+            if job_idx == job.index:
+                seeds[label] = f"{lseed:064x}"
         outcome = null_adjusted(
             raw,
             calibrations[target.id],
@@ -677,7 +749,51 @@ def _run_batch(jobs, plan, execution, calibrations):
                     evaluation.construction_scope,
                 )
             )
-    return results, events, probe_trials, {k: tuple(v) for k, v in replay.items()}
+        if rc_states is not None and status == "completed" and raw is not None:
+            w = worlds[slot]
+            length = int(rc_recorded[slot])
+            ids = tuple(f"neuron/{i}" for i in range(n))
+            raw_targets = w.metadata.get("targets")
+            trial_targets = (
+                np.asarray(raw_targets[:length], dtype=np.float64)
+                if raw_targets is not None
+                else None
+            )
+            continuous_trials.append(
+                ContinuousTrial(
+                    target_id=target.id,
+                    task=comp.task.kind,
+                    block_id=job.block,
+                    trial_id=job.trial,
+                    entity_id="reservoir",
+                    feature_ids=ids,
+                    states=rc_states[slot, :length].copy(),
+                    inputs=np.asarray(w.stimuli[:length, 0], dtype=np.float64).copy(),
+                    targets=trial_targets,
+                    washout=int(r.task_options.get("washout", 50)),
+                    max_lag=int(r.task_options.get("max_lag", 32)),
+                    wiring_id=job.wiring_id,
+                    world_seed=seeds["world"],
+                    node_signature=digest(
+                        {"node": target.composition.node, "config": r.model_config}
+                    ),
+                    interface_signature=digest(
+                        {
+                            "task": target.composition.task,
+                            "ports": ports,
+                            "gain": target.composition.input_gain,
+                        }
+                    ),
+                    construction_scope=evaluation.construction_scope,
+                )
+            )
+    return (
+        results,
+        events,
+        probe_trials,
+        {k: tuple(v) for k, v in replay.items()},
+        continuous_trials,
+    )
 
 
 def _interval(values, seed):

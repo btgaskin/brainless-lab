@@ -5,9 +5,10 @@ description: Resolve the active model and task contracts before choosing a study
 
 ## Which combinations are available?
 
-The active models are `falandays` and `sorn`. Both accept the receptor and effector
-widths declared by the task. They use different local equations and plasticity;
-selecting the same node count does not equate their mechanism or memory footprint.
+The five active compiled models are `falandays`, `sorn`, `esn`, `lif` and `rstdp`. All
+five accept the receptor and effector widths declared by any task. They use different
+local equations, memory footprints and plasticity boundaries; selecting the same node
+count does not equate their mechanism or cost.
 
 | Task | Receptors | Effectors | Neural frames per world tick | Primary outcome |
 | --- | ---: | ---: | ---: | --- |
@@ -21,19 +22,25 @@ selecting the same node count does not equate their mechanism or memory footprin
 | Context integration | 7 | 2 | 1 | `probe_accuracy` |
 | Temporal order | 4 | 2 | 1 | `probe_accuracy` |
 | Reversal adaptation | 8 | 2 | 1 | `adaptation_accuracy` |
+| NARMA-10 | 1 | 2 | 1 | `narma10_score` |
+| Linear memory capacity | 1 | 2 | 1 | `memory_capacity` |
 
 ```python
 from brainlesslab import TaskSpec
 from brainlesslab.tasks import capacity_probe_presets, definition
 
-for kind in ("tracking", "pong", "cartpole_plank_easy", "delayed_cue"):
+for kind in (
+    "tracking", "pong", "cartpole_plank_easy",
+    "delayed_cue", "narma10", "linear_memory_capacity",
+):
     task = definition(TaskSpec(kind))
-    print(kind, task.n_inputs, task.n_effectors, task.neural_frames)
+    print(kind, task.n_inputs, task.n_effectors, task.neural_frames, task.outcome_key)
 print(len(capacity_probe_presets()))
 ```
 
-The final line is `64`. This count includes five delayed-cue cells and six
-additional families; it is not 64 independent replications.
+The final line is `72`. This count spans five delayed-cue cells and six additional
+capacity-probe families (including nine `reversal_adaptation` cells); it is not 72
+independent replications.
 
 ## Choose the scoring window
 
@@ -42,14 +49,20 @@ at least 6,000 and defaults to 7,200. CartPole uses a 15,000-tick maximum and ma
 terminate earlier. Physical diagnostic runs can be shorter when explicitly marked
 diagnostic; they do not satisfy the ordinary task protocol.
 
-Probe horizons follow the complete episode schedule. Increasing a delay changes the
-horizon. A run cannot truncate an episode and still claim its declared accuracy.
-Probe warm-up is zero.
+Probe horizons follow the complete episode or session schedule. Increasing a delay,
+round count or `delay_ticks` changes the horizon. A run cannot truncate an episode and
+still claim its declared accuracy. Probe warm-up is zero.
 
-Task upper bounds are 1 for Tracking, Pong and binary probes, and 15,000 for
-CartPole. A bound does not imply an implemented controller achieves it.
-Physical null adjustment requires a matching frozen empirical calibration;
-binary probes declare chance 0.5.
+`narma10` and `linear_memory_capacity` default to `horizon=400` and `washout=50`
+(`max_lag=32` for linear memory capacity), with `warmup=0`. Use
+`ExecutionSpec(recording="rc_states")` and `decode_continuous()` for standard offline
+ridge evaluation across independent whole trials.
+
+Task upper bounds are `1.0` for Tracking, Pong, binary probes and `narma10`, `15000.0`
+for CartPole, and `float(max_lag)` (`32.0` at default `max_lag=32`) for
+`linear_memory_capacity`. A bound does not imply an implemented controller achieves it.
+Physical null adjustment requires a matching frozen empirical calibration; binary probes
+declare chance 0.5.
 
 Continue with [task contracts](/benchmarks/tasks/), [capacity probes](/benchmarks/probes/)
 and [platform limits](/platform-limits/).

@@ -1,11 +1,12 @@
 ---
 title: Extend a model, task or analysis
-description: Choose one narrow boundary and establish its software and evidence limits.
+description: Choose one narrow boundary, prototype in NumPy or graduate a rule into Quadrants.
 ---
 
 An extension should make a new question possible without changing an existing result's
 meaning. Begin with a model parameter or task option when that expresses the intended
-change. Add a new substrate only when its equations differ.
+change. Prototype novel local rules in pure NumPy before writing compiled Quadrants
+kernels.
 
 ## Choose the smallest implementation
 
@@ -14,83 +15,130 @@ change. Add a new substrate only when its equations differ.
 | Change a supported model | `NodeSpec.parameters` |
 | Change task timing or observations | `TaskSpec.options` |
 | Change node count or input scale | `CompositionSpec` |
-| Compare a mechanism | Named targets and declared interventions |
+| Compare a mechanism | Named targets and declared interventions (`freeze_*`, `blind_input`, `shuffle_input`, `lesion_*`) |
 | Explore parameters | Development-only `sweep` |
+| Test a new local node rule quickly | CPU-only unqualified `PrototypeNode` and `simulate_prototype()` |
 | Add a diagnostic | Pure offline analysis over owned result data |
-| Add a new model or task family | Reviewed package implementation and resolver changes |
+| Graduate a model or add a task family | Reviewed Quadrants implementation registered in `models/_registry.py` or `tasks/` |
 
-There is no general third-party registry or arbitrary body assembly in this release.
-Earlier extension methods remain available at their source revision; see [version history](/legacy/).
+There is no general third-party dynamic registry or arbitrary body assembly in this
+release. Earlier extension methods remain available at their source revision; see
+[version history](/legacy/).
+
+## Prototype a custom rule in NumPy
+
+Before writing Quadrants kernels, you can test a custom local neural rule in pure
+Python and NumPy against BrainlessLab's deterministic task suite, Philox seed
+partitioning, full trial resets, calibration handling and block summaries.
+
+Subclass `PrototypeNode` (or satisfy `PrototypeNodeProtocol`), set a non-empty `name`
+and implement `construct(count, n_inputs, n_effectors, rng) -> state` and
+`step(state, inputs, noise) -> (new_state, activity, effectors)`. Optional hooks
+(`modulate`, `freeze_weights`, `freeze_plasticity`, `lesion_nodes`, `lesion_weights`,
+`snapshot`, `clone_state`) enable three-factor modulation, interventions and diagnostics.
+
+```python
+import numpy as np
+from brainlesslab import (
+    EvaluationSpec, ExecutionSpec, PrototypeNode, TaskSpec, simulate_prototype, task_outcome,
+)
+
+class LeakyBaseline(PrototypeNode):
+    name = "leaky_baseline"
+    needs_noise = False
+    supports_modulation = False
+
+    def construct(self, count, n_inputs, n_effectors, rng):
+        return {
+            "x": np.zeros(count, dtype=np.float64),
+            "w_in": rng.uniform(-0.5, 0.5, size=(count, n_inputs)),
+            "w_out": np.ones((count, n_effectors), dtype=np.float64) / count,
+        }
+
+    def step(self, state, inputs, noise):
+        x = 0.7 * state["x"] + 0.3 * np.tanh(state["w_in"] @ inputs)
+        state["x"] = x
+        eff = 0.5 * (1.0 + state["w_out"].T @ x)
+        return state, x, eff
+
+result = simulate_prototype(
+    LeakyBaseline(),
+    TaskSpec("delayed_cue", {"delays": (8, 32)}),
+    count=32,
+    evaluation=EvaluationSpec(blocks=2, trials_per_block=4, root_seed=101),
+    execution=ExecutionSpec(backend="cpu", batch_size=8),
+)
+print(task_outcome(result))
+print(result.metadata["prototype_unqualified"], result.metadata["warning"])
+```
+
+A complete runnable example (`LeakyHebbianNode`) lives at
+[`python/examples/custom_numpy_node.py`](https://github.com/btgaskin/brainless-lab/blob/main/python/examples/custom_numpy_node.py):
+
+```bash
+uv run python python/examples/custom_numpy_node.py
+```
+
+### Strict prototype boundary
+
+`PrototypeModelBatch` and `simulate_prototype()` enforce four hard safeguards so
+exploratory prototypes are never confused with compiled qualified models:
+
+1. **CPU only**: passing `ExecutionSpec(backend="metal")` or `"cuda"` raises
+   `ValueError`.
+2. **Permanent unqualified provenance**: `result.metadata["prototype_unqualified"]` is
+   always `True` alongside `adapter_name` and `PROTOTYPE_WARNING`.
+3. **No confirmed or promoted evidence**: `simulate_prototype()` rejects
+   `evidence="confirmed"` and `evidence="promoted"`.
+4. **Effector and finite latching**: effectors outside `[0, 1]` or any non-finite
+   activity/effector permanently latch that trial slot as failed until reset.
 
 ## Read equations and tests together
 
 ```bash
 uv sync --locked --group dev
-uv run pytest python/tests/test_sorn.py python/tests/test_task_validation.py
+uv run pytest python/tests/test_sorn.py python/tests/test_esn.py python/tests/test_lif.py python/tests/test_rstdp.py python/tests/test_prototype_numpy.py
 ```
 
-Use these focused suites to understand construction, update ordering, pruning, reset
-and task schedule validation. A passing existing suite does not validate a new equation.
+Use these focused suites to understand construction, update ordering, modulation,
+lesions, reset and task schedule validation. A passing existing suite does not validate
+a new equation.
 
 Scientific specifications remain immutable host values. Keep device buffers and memory
 admission in execution. Use explicit generators and stable entity/feature IDs. Preserve
 destination/source matrices and fixed ndarray ranks with runtime dimensions.
 
-## Try a configuration change first
+## Graduate a prototype into a compiled Quadrants model
 
-```python
-from brainlesslab import (
-    CompositionSpec, EvaluationSpec, NodeSpec, TaskSpec, profile, resolve,
-)
+When a prototype rule merits GPU execution, portable TOML plans or qualification, port
+it into a compiled package module under `python/src/brainlesslab/models/`:
 
-plan = profile(
-    CompositionSpec(
-        NodeSpec("sorn", {"eta_stdp": 0.0}),
-        TaskSpec("delayed_cue", {"delays": (128,)}),
-        count=32,
-    ),
-    evaluation=EvaluationSpec(blocks=2, trials_per_block=2, root_seed=63),
-)
-print(resolve(plan).targets[0])
-```
-
-Expect one resolved SORN target. This disables SORN's STDP increment from construction
-while retaining intrinsic plasticity and enabled weight normalisation. It is not
-the same intervention as freezing weights after a period of adaptation. Check
-implemented meanings before using a parameter as a causal control.
-
-## Separate construction from stepping
-
-An implemented model has an immutable configuration, a host-side `construct` function,
-an owned `InitialState` and a `ModelBatch` with device arrays. Construction receives
-an explicit NumPy generator; it must not consume an unrelated task stream.
-
-A batch exposes `step(inputs, noise, active)`, emitted activity, effectors and finite
-flags. It supports reset, weight freeze, full-plasticity freeze and owned snapshots.
-Use ordered destination-owned sums instead of floating-point atomics.
-
-Keep task labels out of the online controller. A new task needs validated options,
-ports, timing, a prepared world and a native scoring rule. If it uses feedback,
-distinguish available observations from diagnostic truth retained for scoring.
-
-## Define the new contract before integrating it
-
-For a model, state the old-state/new-state order, threshold equality rule, emitted
-activity, readout, adaptation, frozen modes and reset. Test small hand-calculated states
-with an independent NumPy reference. Include non-finite drives, empty connectivity,
-inactive slots, owned snapshots and batch independence.
+1. **Module contract**: define a frozen `*Config`, an owned `InitialState`, a host-side
+   `construct(config, count, n_inputs, n_effectors, rng)` function and a Quadrants
+   `ModelBatch` exposing `.activity`, `.effectors`, `.finite`, `.supports_modulation`,
+   `step(inputs, noise, active)`, `reset(active)`, `freeze_weights(active)`,
+   `freeze_plasticity(active)`, `lesion_nodes(slot_mask, node_mask)`,
+   `lesion_weights(slot_mask, weight_mask)`, `snapshot()` and (if modulated)
+   `modulate(modulator, active)`. Use ordered destination-owned sums without
+   floating-point atomics.
+2. **Explicit registration**: add a `ModelDescriptor` entry in
+   `python/src/brainlesslab/models/_registry.py` (`MODEL_KINDS` and `MODELS`) declaring
+   `config_name`, `needs_noise`, `supports_modulation`, `cohort_key`, `memory_bytes`
+   and `validate_intervention`, and add the model kind literal to `NodeSpec` in
+   `python/src/brainlesslab/specs.py`.
+3. **Reference parity and ownership checks**: test hand-calculated states against an
+   independent NumPy reference in `float64` and `float32`. Include non-finite drives,
+   empty connectivity, inactive slots, freeze/lesion controls, owned snapshots and
+   batch independence.
 
 For a task, state available observations, action cadence, response windows, ties,
-termination, native units and scoring opportunity. Validate initial schedules before
-device allocation. Keep labels and hidden task truth outside the online controller.
-Choose an appropriate reference policy without calling its observed score an upper bound.
+termination, native units, `task.modulator` semantics (strictly zero on non-feedback
+probes) and scoring opportunity. Validate initial schedules before device allocation.
+Keep labels and hidden task truth outside the online controller. Choose an appropriate
+reference policy without calling its observed score an upper bound.
 
 For offline analysis, preserve the independent unit and prevent fit/validation leakage.
 For a backend change, qualify the arithmetic/device path separately from model equations.
-
-Only after those checks should you profile runtime costs or propose an optimisation.
-Preserve a single equation source when introducing fused execution. Canonical ndarray
-access and explicit returned status values avoid stale reads across aliased helper views.
 
 ## Build a reviewable extension
 
@@ -100,10 +148,9 @@ ownership and batch independence explicitly. Keep backend qualification separate
 from equation conformance, and retain compilation, transfer and recording costs
 when measuring performance.
 
-The active package supports two model families and ten task families. A Python class
-alone does not make a supported `NodeSpec` or `TaskSpec` kind; discovery and resolution
-need a reviewed package change. Evolution, durable checkpoint/resume and autodiff
-are not implemented.
+The active package supports five compiled model families (`falandays`, `sorn`, `esn`,
+`lif`, `rstdp`) and twelve task families. Evolution, durable checkpoint/resume and
+autodiff are not implemented.
 
 Continue with
 [interfaces](/reference/interfaces/), [learning exercises](/python/learning/) and

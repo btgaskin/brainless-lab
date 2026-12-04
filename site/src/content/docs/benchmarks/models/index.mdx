@@ -3,29 +3,37 @@ title: Neural models
 description: Select a local dynamical mechanism and retain its specific evidence boundary.
 ---
 
-BrainlessLab currently implements two dense neural models. Both receive task inputs,
-emit binary node activity and read selected activity into task effectors.
-Neither is trained by a task-labelled loss.
+BrainlessLab implements five compiled Quadrants neural models. Each receives task
+inputs, advances local state synchronously in bounded batches and reads selected
+activity into `[0, 1]` task effectors. None uses backpropagation or an offline-trained
+online controller.
 
-- [Falandays](/benchmarks/models/falandays/) adapts synaptic weights and activity targets.
-- [SORN](/benchmarks/models/sorn/) combines excitatory/inhibitory activity, STDP,
-  synaptic normalisation and intrinsic plasticity.
+| Model | Kind | Activity | Plasticity boundary |
+| --- | --- | --- | --- |
+| [Falandays](/benchmarks/models/falandays/) | `falandays` | Binary spikes | Unsupervised local weight and activity-target homeostasis |
+| [SORN](/benchmarks/models/sorn/) | `sorn` | Binary E/I spikes | Unsupervised STDP, excitatory row normalisation and intrinsic plasticity |
+| [ESN](/benchmarks/models/esn/) | `esn` | Continuous leaky `tanh` | Fixed-weight unplastic baseline with exact spectral-radius scaling |
+| [LIF](/benchmarks/models/lif/) | `lif` | Binary E/I spikes | Static baseline or optional STDP, Vogels–Sprekeler iSTDP, homeostasis and row normalisation |
+| [R-STDP](/benchmarks/models/rstdp/) | `rstdp` | Binary E/I spikes | Three-factor eligibility traces modulated by online `task.modulator` plus optional homeostasis |
 
 ```python
 from brainlesslab import CompositionSpec, NodeSpec, TaskSpec, profile, resolve
 
-for kind in ("falandays", "sorn"):
+for kind in ("falandays", "sorn", "esn", "lif", "rstdp"):
     resolved = resolve(profile(CompositionSpec(
         node=NodeSpec(kind), task=TaskSpec("delayed_cue"), count=32,
     )))
     print(resolved.targets[0].target.composition.node.kind)
 ```
 
-Both configurations should resolve. Availability means the software can construct
-and step these models; it does not establish equivalent resource use, author-code
-trajectory parity or task competence.
+All five configurations should resolve without device allocation. Software availability
+establishes that BrainlessLab can construct and step a model; it does not establish
+equivalent memory cost, authors'-code trajectory parity or task competence.
+
+To test an experimental local rule in pure Python and NumPy before porting it to
+Quadrants, use the CPU-only unqualified [`PrototypeNode` adapter](/handbook/extending/#prototype-a-custom-rule-in-numpy).
 
 Choose one model, declare its parameters and test a task protocol with
-[independent blocks](/handbook/evaluation/). Compare frozen modes only after reading
-the model's plasticity rules. See [performance](/python/performance/) for measurement
-of execution costs.
+[independent blocks](/handbook/evaluation/). Compare frozen or lesioned modes only after
+reading the model's update rules. See [performance](/python/performance/) for
+measurement of execution costs.

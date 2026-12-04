@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
 import itertools
 import json
 import tomllib
@@ -16,9 +15,13 @@ from typing import TYPE_CHECKING
 import tomli_w
 
 if TYPE_CHECKING:
+    from .models.esn import ESNConfig
     from .models.falandays import FalandaysConfig
+    from .models.lif import LIFConfig
+    from .models.rstdp import RSTDPConfig
     from .models.sorn import SORNConfig
 
+from .models._registry import get_model, load_model_module
 from .specs import (
     BENCHMARK_TASKS,
     CompositionSpec,
@@ -42,16 +45,14 @@ def digest(value: object) -> str:
 
 def model_module(kind: str):
     # Resolve once per cohort. Configuration cannot select an arbitrary import.
-    if kind not in ("falandays", "sorn"):
-        raise ValueError("unsupported node")
-    return importlib.import_module(f"brainlesslab.models.{kind}")
+    return load_model_module(kind)
 
 
 @dataclass(frozen=True)
 class ResolvedTarget:
     target: EvaluationTarget
     horizon: int
-    model_config: FalandaysConfig | SORNConfig
+    model_config: FalandaysConfig | SORNConfig | ESNConfig | LIFConfig | RSTDPConfig
     n_inputs: int
     n_effectors: int
     neural_frames: int
@@ -74,9 +75,8 @@ def resolve(plan: Plan) -> ResolvedPlan:
     targets = []
     for target in plan.targets:
         comp = target.composition
-        module = model_module(comp.node.kind)
-        config_type = module.FalandaysConfig if comp.node.kind == "falandays" else module.SORNConfig
-        config = config_type(**comp.node.parameters)
+        descriptor = get_model(comp.node.kind)
+        config = descriptor.config_type(**comp.node.parameters)
         info = definition(comp.task)
         horizon = plan.evaluation.horizon or info.default_horizon
         scored = horizon - plan.evaluation.warmup
@@ -94,22 +94,13 @@ def resolve(plan: Plan) -> ResolvedPlan:
         frozen_weights = frozen_plasticity = blind = shuffled = False
         for intervention in sorted(target.interventions, key=lambda i: (i.tick, i.verb)):
             verb = intervention.verb
-            if verb.startswith("freeze_") and not config.learn_on:
-                raise ValueError("cannot freeze learning which is already disabled")
+            descriptor.validate_intervention(config, verb)
             if verb == "freeze_weights":
-                if (
-                    frozen_weights
-                    or frozen_plasticity
-                    or (comp.node.kind == "falandays" and config.lrate_wmat == 0)
-                ):
+                if frozen_weights or frozen_plasticity:
                     raise ValueError("freeze_weights would not change the declared mechanism")
                 frozen_weights = True
             elif verb == "freeze_plasticity":
-                if frozen_plasticity or (
-                    comp.node.kind == "falandays"
-                    and config.lrate_wmat == 0
-                    and config.lrate_targ == 0
-                ):
+                if frozen_plasticity:
                     raise ValueError("freeze_plasticity would not change the declared mechanism")
                 if any(
                     i.tick == intervention.tick and i.verb == "freeze_weights"

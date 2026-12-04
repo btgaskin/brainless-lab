@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+import tempfile
 from dataclasses import fields, replace
 from pathlib import Path
 
@@ -33,7 +34,9 @@ def runtime():
             cpu_max_num_threads=1,
             raise_on_templated_floats=True,
             debug=True,
-            offline_cache_file_path="/private/tmp/brainlesslab-tasks-qd-cache",
+            offline_cache_file_path=str(
+                Path(tempfile.gettempdir()) / "brainlesslab-tasks-qd-cache"
+            ),
         )
 
 
@@ -59,13 +62,14 @@ def run_control(initials, policy="oracle", horizon=None):
     return batch
 
 
-def test_ten_families_and_all_64_named_presets():
+def test_ten_families_and_all_72_named_presets():
     assert tuple(resolve(TaskSpec(kind)) and kind for kind in TASKS) == TASKS
     presets = capacity_probe_presets()
-    assert len(presets) == len({c.id for c in presets}) == 64
+    assert len(presets) == len({c.id for c in presets}) == 72
     assert presets[0].id == "delayed_cue__delay_0"
-    assert presets[-1].id == "reversal_adaptation__single_reversal"
+    assert any(c.id == "reversal_adaptation__single_reversal" for c in presets)
     assert sum(c.task == "context_integration" for c in presets) == 36
+    assert sum(c.task == "reversal_adaptation" for c in presets) == 9
     for kind in dict.fromkeys(c.task for c in presets):
         selected = [c for c in presets if c.task == kind]
         initials = [
@@ -76,10 +80,15 @@ def test_ten_families_and_all_64_named_presets():
         snapshot = batch.snapshot()
         np.testing.assert_array_equal(snapshot["done"], np.ones(len(selected)))
         np.testing.assert_array_equal(snapshot["finite"], np.ones(len(selected)))
-        np.testing.assert_array_equal(
-            snapshot["outcome"],
-            np.full(len(selected), 15 / 16 if kind == "reversal_adaptation" else 1),
-        )
+        if kind == "reversal_adaptation":
+            expected = [
+                (int(c.task_options.get("scored_post_rounds", 16)) - 1)
+                / int(c.task_options.get("scored_post_rounds", 16))
+                for c in selected
+            ]
+            np.testing.assert_allclose(snapshot["outcome"], expected, atol=1e-12, rtol=0)
+        else:
+            np.testing.assert_array_equal(snapshot["outcome"], np.ones(len(selected)))
         np.testing.assert_array_equal(snapshot["ticks"], [v.stimuli.shape[0] for v in initials])
 
 

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from brainlesslab.backend import admit_batch
+from brainlesslab.calibration import CalibrationSignature
 from brainlesslab.random import NoiseTape, generator, seed_for
 from brainlesslab.specs import EvaluationSpec, ExecutionSpec, NodeSpec, NumericalPolicy, TaskSpec
 
@@ -40,10 +41,38 @@ def test_configuration_ownership_validation_and_admission():
         lambda: NodeSpec("ctrnn"),
         lambda: NumericalPolicy(fast_math=True),
         lambda: EvaluationSpec(blocks=0),
-        lambda: ExecutionSpec(backend="cuda"),
+        lambda: ExecutionSpec(backend="vulkan"),
     ):
         with pytest.raises(ValueError):
             call()
+    assert ExecutionSpec(backend="cuda").backend == "cuda"
+    for dtype in ("float64", "float32"):
+        signature = CalibrationSignature(
+            task="tracking",
+            task_options={},
+            initialisation_policy="task-factory-v1",
+            scoring_horizon=720,
+            warmup=0,
+            action_cadence=1,
+            numerics=NumericalPolicy(dtype=dtype),
+            world_source_hashes={"tasks/_runtime.py": "abc"},
+            backend="cuda",
+            architecture="Arch.cuda",
+        )
+        assert signature.backend == "cuda" and signature.numerics.dtype == dtype
+    with pytest.raises(ValueError):
+        CalibrationSignature(
+            task="tracking",
+            task_options={},
+            initialisation_policy="task-factory-v1",
+            scoring_horizon=720,
+            warmup=0,
+            action_cadence=1,
+            numerics=NumericalPolicy(dtype="float64"),
+            world_source_hashes={"tasks/_runtime.py": "abc"},
+            backend="metal",
+            architecture="Arch.metal",
+        )
     execution = ExecutionSpec(memory_budget_bytes=1000, reserve_fraction=0.25, batch_size=32)
     assert admit_batch(100, execution) == 7
     with pytest.raises(MemoryError):

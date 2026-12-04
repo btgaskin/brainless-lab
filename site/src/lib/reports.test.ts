@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { downloadLabel, latestReports, readPublication, reportHref, type PublishedReport } from './reports';
+import { downloadLabel, latestReports, readPublication, reportHref, storageLabel, type PublishedReport } from './reports';
 import { matchesReport } from './report-filter';
 
 const temporary: string[] = [];
@@ -66,6 +66,90 @@ describe('publication display checks after trusted rendering', () => {
     const latest = { ...older, revision: 4 } as PublishedReport;
     expect(latestReports([latest, older])).toEqual([latest]);
     expect(reportHref(older.id, older.revision)).toBe('/reports/small-study/v1/');
+  });
+  test('reads format_version 2 publications with local assets, reconstitution, and external archives', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'brainlesslab-publication-v2-'));
+    temporary.push(directory);
+    mkdirSync(join(directory, 'assets'), { recursive: true });
+    mkdirSync(join(directory, 'authoring'), { recursive: true });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==', 'base64');
+    const article = {
+      format: 'brainlesslab-article',
+      format_version: 2,
+      renderer_version: 3,
+      id: 'baseline-study',
+      title: 'Cross-model baselines',
+      description: 'Baseline comparison across tasks.',
+      authors: ['Ben Gaskin'],
+      tags: ['flagship'],
+      tasks: ['tracking', 'pong'],
+      models: ['falandays', 'sorn'],
+      operations: ['profile'],
+      body_html: '<h2>Outcomes</h2><figure><img alt="Scores" src="assets/scores.png"></figure>',
+    };
+    const localFiles: Record<string, Buffer> = {
+      'article.json': Buffer.from(JSON.stringify(article)),
+      'assets/scores.png': png,
+      'authoring/report.md': Buffer.from('# Cross-model baselines\n'),
+      'spec-bundle.json': Buffer.from(JSON.stringify({ plans: [] })),
+    };
+    const artefacts: Record<string, { sha256: string; bytes: number }> = {};
+    for (const [name, data] of Object.entries(localFiles)) {
+      writeFileSync(join(directory, name), data);
+      artefacts[name] = { sha256: createHash('sha256').update(data).digest('hex'), bytes: data.length };
+    }
+    const extHash = 'a'.repeat(64);
+    writeFileSync(join(directory, 'release.json'), JSON.stringify({
+      format: 'brainlesslab-publication',
+      format_version: 2,
+      renderer_version: 3,
+      id: 'baseline-study',
+      revision: 1,
+      workspace: 'baselines',
+      title: 'Cross-model baselines',
+      summary: 'A short summary for the research index.',
+      tier: 'flagship',
+      display_order: 1,
+      related_reports: [{ id: 'small-study', label: 'Small study', note: 'Earlier pilot.' }],
+      further_work: 'Test longer horizons with matched seeds.',
+      reconstitution: {
+        git_revision: 'abc1234',
+        package_version: '0.5.0',
+        python_version: '3.12.13',
+        command: 'uv run brainlesslab report reconstitute research/reports/baseline-study/v1',
+      },
+      capabilities: {
+        report_readable: true,
+        deterministic_reconstitution_specified: true,
+        external_archives_pinned: true,
+      },
+      artefacts,
+      external_artefacts: {
+        'replication-data.zip': {
+          bytes: 4096,
+          sha256: extHash,
+          url: 'https://github.com/btgaskin/brainless-lab/releases/download/v0.5.0/replication-data.zip',
+          storage: 'github-release',
+          description: 'Full trial tables and recordings.',
+        },
+      },
+    }));
+
+    const report = readPublication(directory);
+    expect(report.formatVersion).toBe(2);
+    expect(report.tier).toBe('flagship');
+    expect(report.displayOrder).toBe(1);
+    expect(report.summary).toBe('A short summary for the research index.');
+    expect(report.relatedReports).toEqual([{ id: 'small-study', label: 'Small study', note: 'Earlier pilot.', revision: undefined }]);
+    expect(report.furtherWork).toBe('Test longer horizons with matched seeds.');
+    expect(report.reconstitution?.command).toContain('report reconstitute');
+    expect(report.assets['assets/scores.png']?.bytes).toBe(png.length);
+    expect(report.downloads.map((d) => d.name)).toEqual(['spec-bundle.json', 'release.json']);
+    expect(report.externalArtefacts).toHaveLength(1);
+    expect(storageLabel(report.externalArtefacts[0].storage)).toBe('GitHub Release');
+
+    const background = { ...readPublication(fixture()), id: 'bg-study', tier: 'background' as const, displayOrder: 20 };
+    expect(latestReports([background, report]).map((r) => r.id)).toEqual(['baseline-study', 'bg-study']);
   });
 });
 

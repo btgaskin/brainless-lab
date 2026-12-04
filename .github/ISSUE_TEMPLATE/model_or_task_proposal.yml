@@ -1,0 +1,39 @@
+name: Model or task proposal
+description: Propose a new local neural unit model (`NodeSpec`), task (`TaskSpec`) or analysis method.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Proposal category
+      options:
+        - NodeSpec (local neural unit model)
+        - TaskSpec (task family or benchmark)
+        - Analysis, calibration or offline decoding method
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Scientific motivation and primary references
+      description: Explain what question this addition enables and cite primary papers or DOIs.
+    validations:
+      required: true
+  - type: textarea
+    id: specification
+    attributes:
+      label: Specification boundary
+      description: >-
+        Detail update equations or task transition rules, port shapes, timing, `task_outcome`
+        definition, deterministic RNG streams, synchronous updates and complete trial reset.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification plan
+      description: >-
+        Specify independent equation checks, batch-independence tests, per-frame failure-mask
+        handling, and appropriate null baselines or calibration trajectories.
+    validations:
+      required: true

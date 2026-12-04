@@ -22,6 +22,8 @@ TASKS = (
     "context_integration",
     "temporal_order",
     "reversal_adaptation",
+    "narma10",
+    "linear_memory_capacity",
 )
 BENCHMARK_TASKS = TASKS[:4]
 
@@ -48,11 +50,11 @@ def _options(values: Options) -> Options:
 
 @dataclass(frozen=True)
 class NodeSpec:
-    kind: Literal["falandays", "sorn"] = "falandays"
+    kind: Literal["falandays", "sorn", "esn", "lif", "rstdp"] = "falandays"
     parameters: Options = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if self.kind not in ("falandays", "sorn"):
+        if self.kind not in ("falandays", "sorn", "esn", "lif", "rstdp"):
             raise ValueError(f"unsupported node {self.kind!r}; archived nodes require Julia")
         object.__setattr__(self, "parameters", _options(self.parameters))
 
@@ -106,14 +108,38 @@ class EvaluationSpec:
             raise ValueError("seed_partition must name a disjoint scientific seed bank")
 
 
+_NON_LESION_INTERVENTIONS = ("freeze_weights", "freeze_plasticity", "blind_input", "shuffle_input")
+_LESION_INTERVENTIONS = ("lesion_nodes", "lesion_weights")
+
+
 @dataclass(frozen=True)
 class Intervention:
     tick: int
-    verb: Literal["freeze_weights", "freeze_plasticity", "blind_input", "shuffle_input"]
+    verb: Literal[
+        "freeze_weights",
+        "freeze_plasticity",
+        "blind_input",
+        "shuffle_input",
+        "lesion_nodes",
+        "lesion_weights",
+    ]
+    fraction: float | None = None
 
     def __post_init__(self) -> None:
         _positive(self.tick, "intervention tick")
-        if self.verb not in ("freeze_weights", "freeze_plasticity", "blind_input", "shuffle_input"):
+        if self.verb in _NON_LESION_INTERVENTIONS:
+            if self.fraction is not None:
+                raise ValueError(f"intervention {self.verb!r} does not accept a fraction")
+        elif self.verb in _LESION_INTERVENTIONS:
+            if (
+                isinstance(self.fraction, bool)
+                or not isinstance(self.fraction, (int, float))
+                or not math.isfinite(self.fraction)
+                or not 0.0 < float(self.fraction) < 1.0
+            ):
+                raise ValueError(f"intervention {self.verb!r} requires a finite fraction in (0, 1)")
+            object.__setattr__(self, "fraction", float(self.fraction))
+        else:
             raise ValueError(f"unsupported intervention {self.verb!r}")
 
 
@@ -153,25 +179,27 @@ class NumericalPolicy:
 
 @dataclass(frozen=True)
 class ExecutionSpec:
-    backend: Literal["cpu", "metal"] = "cpu"
+    backend: Literal["cpu", "metal", "cuda"] = "cpu"
     batch_size: int = 32
     memory_budget_bytes: int = 256 * 1024 * 1024
     reserve_fraction: float = 0.25
     noise_tile_frames: int = 64
-    recording: Literal["summary", "probe_events", "replay"] = "summary"
+    recording: Literal["summary", "probe_events", "replay", "rc_states"] = "summary"
     recording_budget_bytes: int = 32 * 1024 * 1024
     cpu_threads: int = 1
     cache: bool = True
 
     def __post_init__(self) -> None:
-        if self.backend not in ("cpu", "metal"):
-            raise ValueError("only CPU and Metal are implemented; other backends are unqualified")
+        if self.backend not in ("cpu", "metal", "cuda"):
+            raise ValueError(
+                f"unsupported backend {self.backend!r}; expected 'cpu', 'metal', or 'cuda'"
+            )
         for name in ("batch_size", "memory_budget_bytes", "noise_tile_frames", "cpu_threads"):
             _positive(getattr(self, name), name)
         _positive(self.recording_budget_bytes, "recording_budget_bytes", 0)
         if not 0 <= self.reserve_fraction < 1:
             raise ValueError("reserve_fraction must be within [0, 1)")
-        if self.recording not in ("summary", "probe_events", "replay"):
+        if self.recording not in ("summary", "probe_events", "replay", "rc_states"):
             raise ValueError("unknown recording channel")
 
     @property

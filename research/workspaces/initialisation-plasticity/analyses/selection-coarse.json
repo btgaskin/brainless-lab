@@ -1,0 +1,24 @@
+{
+  "records": [
+    {
+      "id": "cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4",
+      "path": "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4",
+      "sha256": "3c4d1f01d9817077b40df8a7cb1d79215d724802d4221276c76f7f56481dabe5"
+    },
+    {
+      "id": "delayed_cue-coarse-20261011T133047Z-f8ff0573",
+      "path": "records/delayed_cue-coarse-20261011T133047Z-f8ff0573",
+      "sha256": "b3d3d3e48955909cbcb31d86ad19a65c24c992e2d27bb40b339d53e268c38bd5"
+    },
+    {
+      "id": "pong-coarse-20261011T133049Z-33d09569",
+      "path": "records/pong-coarse-20261011T133049Z-33d09569",
+      "sha256": "68c1cdac8d09133a9b4cdfc2faa4482b1d00a644e1763a6811aaaeb944347aff"
+    },
+    {
+      "id": "tracking-coarse-20261011T133155Z-cc449ad5",
+      "path": "records/tracking-coarse-20261011T133155Z-cc449ad5",
+      "sha256": "e422ce3ac565e6874492b396b3ddf5c8e40c04dec7171d545688ae53e6c7321e"
+    }
+  ]
+}

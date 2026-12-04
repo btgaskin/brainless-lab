@@ -1,0 +1,172 @@
+format = "brainlesslab-analysis"
+format_version = 1
+id = "comparison-analysis"
+command = "uv run python research/workspaces/initialisation-plasticity-comparison/analyses/analyse.py"
+environment = "Python 3.12.13; macOS-26.4.1-arm64-arm-64bit; numpy 2.5.3; matplotlib 3.11.2; quadrants 1.3.3; brainlesslab 0.4.0"
+seeds = [
+    "2026101202",
+]
+method = "Average four reset trials per wiring block; shared Philox block indices within task/model; 5,000 resamples; pointwise 95% percentile intervals. Retain recorded normalised estimates and their independent calibration uncertainty. Any failed trial makes its complete cell and dependent contrasts unavailable."
+independent_unit = "construction block"
+status = "completed"
+
+[[source]]
+path = "analyses/source-analysis.py"
+sha256 = "526ad6e8e59d090e40d09f159c5471696280bcb5bf178599996d79bd72af5468"
+
+[[source]]
+path = "analyses/source-report-style.py"
+sha256 = "2411251092c56e4ce28b409270e91def191928fbebef67d71d9576f135b1ad95"
+
+[[inputs]]
+path = "records/falandays-pong-scale-20261013T220136Z-4d0167ed/record.toml"
+sha256 = "7bf814046abc875928336549a1bdc1a6dc4579aabeb5cd810e3a95d825dd01f7"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-pong-scale-20261013T220136Z-4d0167ed/request.toml"
+sha256 = "b5c14eac8c6949f5da07b14355778c6eaf4469ca2cffb360a863800414ced513"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-pong-scale-20261013T220136Z-4d0167ed/resolved.toml"
+sha256 = "b81c655ee0709643fc6335a6ba0e01f909b27824198cf6c866953e5f2b005464"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-pong-scale-20261013T220136Z-4d0167ed/trials.csv"
+sha256 = "8b60a5c4544c4d9df00920b049070903f752f86b3c1dc9dcdee4780659505a94"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-pong-scale-20261013T220136Z-4d0167ed/seeds.csv"
+sha256 = "7afddd34c251bc12c3d8f95573f35726fa4a365804a2560c309f28952725913e"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-pong-scale-20261013T220136Z-4d0167ed/summary/summary.json"
+sha256 = "1fddce47ea92c01c4bf098005f40d83bc78915c405045834d584d6c49d614117"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4/record.toml"
+sha256 = "4714556f262a7eef617f4891637de50e7e11d56440e1806648d9f8623378aa9f"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4/request.toml"
+sha256 = "abe0823269a110e31f084b6fcf82703b17ab85c0a49a596001e25b8c36dcde16"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4/resolved.toml"
+sha256 = "6e6cb401f041fbf8c68adade5a4a7e69e2c72682342a90547c9229e3baf09469"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4/trials.csv"
+sha256 = "bd2eaba0511a6a6102e44a2226a946db9649913cc267f716246a1fc35b169472"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4/seeds.csv"
+sha256 = "05c822b285e77ed8a4395be92334b0627d54e6a865822b6575fc2eca63153e05"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4/summary/summary.json"
+sha256 = "a700030a1a4fed94ff87aa1068148df045992eee21bd1703d16b1fcaf6e55797"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-pong-scale-20261013T220510Z-dba1887f/record.toml"
+sha256 = "d4e6efcced56357c081ff5ef111d825ec1d27c6b3970676fcafcd28c753fe44b"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-pong-scale-20261013T220510Z-dba1887f/request.toml"
+sha256 = "8c0b5ae42249ada0dbe1a1d183f1014ffbbdb9ecea3da3ca619e800a3145ae04"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-pong-scale-20261013T220510Z-dba1887f/resolved.toml"
+sha256 = "2c7e9fc9429f7f24666f42cde3c5f2af0a82561de9d880c80aac2809e7f6dfb8"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-pong-scale-20261013T220510Z-dba1887f/trials.csv"
+sha256 = "71202125bc5db5a9c365186c97cf6c1b7fceb53bf370df6c181d8691b8d8f2d1"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-pong-scale-20261013T220510Z-dba1887f/seeds.csv"
+sha256 = "66ee4212d64fe41b186d0f19ebb7c359b2833273a85dae3c106f9498d9419917"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-pong-scale-20261013T220510Z-dba1887f/summary/summary.json"
+sha256 = "95f2030db873b006d65948af5489c86db616a49cc4fa0441433e9fa94793ca9f"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5/record.toml"
+sha256 = "bb70fda816e0f8ee77de4dc26c9f6f93f41c0c342b3344f29d0cfcdc6fca6046"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5/request.toml"
+sha256 = "5ebf55e810ec52da4692dbb6d0265c9ebd0563b4b3a606159e222ff5c040c34e"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5/resolved.toml"
+sha256 = "8f78a46be8d1faa2af47d514dd9927bc201dad379c1ee4b93284f7bd5bce79e9"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5/trials.csv"
+sha256 = "ba9307600c16e5e21b2300dccc78531f3751603f635fb943b8e63483a5c13c0a"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5/seeds.csv"
+sha256 = "d23873ab468ad39d7aab12bef2e82730176541628aa248843f5a62e23167972e"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5/summary/summary.json"
+sha256 = "c71612df0aa0c4a090b0584dc2a5f554ecc1dde9abd5c3d90c0ea89ff0de52b9"
+selection = "All declared cells and trials"
+
+[[inputs]]
+path = "analyses/selection.json"
+sha256 = "db9c0226659abd4da8012effd62237a85d902496417d9144a390710f02277b5f"
+selection = "All declared cells and trials"
+
+[[outputs]]
+path = "reports/initialisation-plasticity-comparison/assets/tracking-contrasts.png"
+sha256 = "61822f20164733cfb104e6d1f4b3681f6f721796464a9e95f83557b2d13ba6e6"
+
+[[outputs]]
+path = "reports/initialisation-plasticity-comparison/assets/tracking-curves.png"
+sha256 = "22ec78aaba78cda38fd8b78d1c13cc82c9462f052203b8097c1effc3750eb6e4"
+
+[[outputs]]
+path = "reports/initialisation-plasticity-comparison/assets/pong-contrasts.png"
+sha256 = "36fdb0ac8eaed9d98f409e880d3124e971b6e8a91871b15530c58d4fc7a7c341"
+
+[[outputs]]
+path = "reports/initialisation-plasticity-comparison/assets/pong-curves.png"
+sha256 = "b31dc28fe5285b8b9428d9a6b9635484f1831ecff6a782d7e257f3340eb0232c"
+
+[[outputs]]
+path = "reports/initialisation-plasticity-comparison/assets/outcomes.csv"
+sha256 = "ff67c61232803fa5f7f878226b9ef8d961991c8ab8c541c8e6c2aacaf874c170"
+
+[[outputs]]
+path = "reports/initialisation-plasticity-comparison/assets/contrasts.csv"
+sha256 = "adcd9aaff181e4f1016f45d11a92a86324237da122221c1fd5847efa4f55cc12"
+
+[[outputs]]
+path = "analyses/results.json"
+sha256 = "cbc7a41be30c5df9defeed49e322060a91ad892e940af71a87ed8098ecfc53d2"

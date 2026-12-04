@@ -1,0 +1,17 @@
+task,round,lower,upper,scale,reason,adjacent_change
+tracking,1,0.3,1.0,0.5477225575051661,primary-contrast crossing,0.3256433457824506
+tracking,1,0.03,0.1,0.05477225575051661,primary-contrast crossing,0.08028700174154019
+pong,1,0.1,0.3,0.17320508075688773,adjoining local extremum,0.07009752702008132
+pong,1,0.3,1.0,0.5477225575051661,adjoining local extremum,0.038363274196997976
+cartpole_plank_easy,1,0.3,1.0,0.5477225575051661,primary-contrast crossing,5.21875
+cartpole_plank_easy,1,0.1,0.3,0.17320508075688773,adjoining local extremum,11.15625
+delayed_cue,1,0.3,1.0,0.5477225575051661,adjoining local extremum,0.125
+delayed_cue,1,0.1,0.3,0.17320508075688773,adjoining local extremum,0.0625
+tracking,2,0.5477225575051661,1.0,0.7400828044922853,primary-contrast crossing,0.335691029296576
+tracking,2,0.01,0.03,0.017320508075688773,primary-contrast crossing,0.06841931292068637
+pong,2,0.17320508075688773,0.3,0.22795070569547776,adjoining local extremum,0.06069986837181374
+pong,2,0.3,0.5477225575051661,0.40536004644211027,adjoining local extremum,0.03233860664122101
+cartpole_plank_easy,2,0.5477225575051661,1.0,0.7400828044922853,primary-contrast crossing,3.0625
+cartpole_plank_easy,2,0.17320508075688773,0.3,0.22795070569547776,adjoining local extremum,7.3125
+delayed_cue,2,0.5477225575051661,1.0,0.7400828044922853,adjoining local extremum,0.125
+delayed_cue,2,0.3,0.5477225575051661,0.40536004644211027,adjoining local extremum,0.0625

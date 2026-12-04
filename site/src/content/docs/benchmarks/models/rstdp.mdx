@@ -1,0 +1,112 @@
+---
+title: R-STDP
+description: Three-factor reward-modulated STDP spiking E/I network driven by online task modulators.
+---
+
+## Three-factor local plasticity
+
+`rstdp` extends discrete-time Dale's-law LIF E/I dynamics with **three-factor
+reward-modulated STDP** (eligibility traces combined with a scalar online modulator).
+Unlike purely unsupervised models ([Falandays](/benchmarks/models/falandays/),
+[SORN](/benchmarks/models/sorn/) and unsupervised [LIF](/benchmarks/models/lif/)),
+`rstdp` sets `supports_modulation = True` and receives a per-slot scalar `task.modulator`
+after each world tick.
+
+```python
+from brainlesslab import CompositionSpec, NodeSpec, TaskSpec, profile, resolve
+
+resolved = resolve(profile(CompositionSpec(
+    node=NodeSpec("rstdp", parameters={"tau_elig": 100.0, "eta_rstdp": 0.02}),
+    task=TaskSpec("reversal_adaptation"),
+    count=32,
+)))
+print(resolved.targets[0].model_config)
+```
+
+Expect an `RSTDPConfig` with validated defaults. Resolution checks memory admission
+including the extra $O(N^2)$ eligibility trace buffer.
+
+## Eligibility traces and modulated updates
+
+During `step()`, membrane integration follows the same discrete-time Dale's-law LIF
+rule as [LIF](/benchmarks/models/lif/), except initial non-zero weights draw magnitudes
+from $\mathcal{U}(0.5, 1.5)$ scaled by `w_scale` (or `w_scale * inh_scale` for
+inhibitory columns). Synaptic weights are **not** modified during `step()`. Instead,
+causal pair-based STDP increments accumulate into clipped eligibility traces on active
+excitatory recurrent synapses (`wmask != 0`, `sign_j = +1`):
+
+$$\delta_{ij}(t) = A_+ \left(d_{\text{pre}} x^{\text{pre}}_j(t-1)\right) s_i(t) - A_- \left(d_{\text{post}} x^{\text{post}}_i(t-1)\right) s_j(t)$$
+
+$$e_{ij}(t) = \text{clip}\!\left(d_{\text{elig}} e_{ij}(t-1) + \delta_{ij}(t),\; -e_{\text{clip}},\; e_{\text{clip}}\right)$$
+
+where $d_{\text{pre}} = \exp(-\Delta t / \tau_{\text{pre}})$,
+$d_{\text{post}} = \exp(-\Delta t / \tau_{\text{post}})$ and
+$d_{\text{elig}} = \exp(-\Delta t / \tau_{\text{elig}})$. When `plastic_inputs=True`,
+a parallel input eligibility trace `elig_in` updates from decayed receptor trace
+`in_trace` and post-synaptic spikes. Optional homeostatic threshold adaptation
+(`homeostasis_on=True`) shifts $\theta_i$ by $\eta_{\text{ip}}(s_i(t) - r^*)$ within
+`[thresh_min, thresh_max]`.
+
+After `task.advance()`, the evaluation loop calls `model.modulate(task.modulator, active)`.
+For each active slot with `learn_on=True`, non-zero modulator $m(t)$ and unfrozen
+weights:
+
+$$W_{ij} \leftarrow \text{clip}\!\left(W_{ij} + \eta_{\text{rstdp}} \, m(t) \, e_{ij}(t),\; 0,\; w_{\max}\right)$$
+
+The same rule updates masked sensory input weights $W^{\text{in}}_{ir}$ when
+`plastic_inputs=True`. Inhibitory recurrent weights stay fixed to preserve Dale's law.
+
+## Online modulator boundary
+
+`task.modulator` is computed inside the task runtime strictly from online task-available
+feedback. Offline diagnostic probe labels never enter the modulator or controller.
+
+| Task family | `task.modulator` signal |
+| --- | --- |
+| `tracking` | Instantaneous angular alignment $\cos(\theta - \phi) \in [-1, 1]$ |
+| `pong` | `+1.0` on a hit tick, `-1.0` on a miss tick, `0.0` otherwise |
+| `cartpole_plank_easy` | `+1.0` on alive ticks, `-1.0` on failure tick |
+| `reversal_adaptation` | `+1.0` (correct) or `-1.0` (incorrect) at round response end when `feedback_mode="visible"`, `0.0` when hidden or on other ticks |
+| Six non-feedback binary probes, `narma10`, `linear_memory_capacity` | Strictly `0.0` on every tick |
+
+On non-feedback episodic probes, `rstdp` receives zero modulation; only optional
+homeostatic threshold adaptation remains active.
+
+## `RSTDPConfig` parameters
+
+| Parameter | Default | Role |
+| --- | --- | --- |
+| `dt`, `tau_m` | `1.0`, `20.0` | Euler step and membrane time constant |
+| `v_rest`, `v_reset`, `v_thresh` | `0.0`, `0.0`, `1.0` | Resting, reset and initial threshold potentials |
+| `refractory_ticks` | `2` | Integer refractory steps after a spike |
+| `inhibitory_fraction` | `0.2` | Fraction of inhibitory nodes in `[0, 1)` |
+| `connectivity` | `0.15` | Recurrent Bernoulli density in `[0, 1]` |
+| `w_scale`, `inh_scale`, `input_scale` | `0.35`, `4.0`, `1.0` | Excitatory, inhibitory and sensory weight scales |
+| `noise_std` | `0.0` | Optional additive membrane noise |
+| `port_mode`, `port_degree`, `port_prob` | `"fixed_degree"`, `6`, `0.1` | Receptor and effector wiring mode |
+| `readout_tau` | `1.0` | Effector low-pass filter constant (`>= 1.0`) |
+| `tau_pre`, `tau_post`, `tau_elig` | `20.0`, `20.0`, `100.0` | Pre/post spike and eligibility decay constants |
+| `eta_rstdp` | `0.02` | Three-factor modulated weight learning rate |
+| `a_plus`, `a_minus` | `1.0`, `1.0` | Causal potentiation and anti-causal depression scales |
+| `w_max`, `elig_clip` | `2.0`, `5.0` | Upper weight bound and symmetric eligibility clip |
+| `homeostasis_on`, `eta_ip`, `target_rate` | `True`, `0.002`, `0.1` | Local intrinsic threshold adaptation |
+| `thresh_min`, `thresh_max` | `0.2`, `5.0` | Adaptive threshold bounds |
+| `plastic_inputs`, `learn_on` | `True`, `True` | Enable input-weight modulation and master learning gate |
+
+## Interventions, reset and checks
+
+`freeze_weights` blocks modulated weight updates while allowing homeostatic threshold
+adaptation to continue; `freeze_plasticity` stops both. `lesion_nodes` silences
+selected nodes and clears their traces and incident eligibilities; `lesion_weights`
+clears selected mask entries, weights and eligibilities. Full reset restores all initial
+weights, masks, eligibilities, traces, thresholds and freeze flags.
+
+```bash
+uv run pytest python/tests/test_rstdp.py
+```
+
+These tests verify zero modulation on non-feedback probes, exact modulator pulses on
+control and reversal tasks, NumPy reference parity for eligibility and modulated updates,
+freeze modes, lesions and bit-exact preservation of non-modulated models. Continue with
+[reversal adaptation](/benchmarks/probes/reversal/) or
+[task contracts](/reference/core-catalog/).

@@ -25,7 +25,18 @@ UPPER_BOUNDS = {
     "pong": 1.0,
     "cartpole_plank_easy": 15000.0,
     **{task: 1.0 for task in (*DECODABLE_TASKS, "reversal_adaptation")},
+    "narma10": 1.0,
+    "linear_memory_capacity": 32.0,
 }
+
+
+def _declared_upper_bound(signature: CalibrationSignature) -> float:
+    if signature.task == "linear_memory_capacity" and "max_lag" in signature.task_options:
+        lag = signature.task_options["max_lag"]
+        if isinstance(lag, bool) or not isinstance(lag, int) or lag < 1:
+            raise ValueError("linear_memory_capacity max_lag must be a positive integer")
+        return float(lag)
+    return UPPER_BOUNDS[signature.task]
 
 
 def _freeze_mapping(value):
@@ -68,7 +79,7 @@ class CalibrationSignature:
     def __post_init__(self):
         if self.task not in UPPER_BOUNDS:
             raise ValueError("unsupported calibration task")
-        if self.backend not in ("cpu", "metal") or not self.architecture:
+        if self.backend not in ("cpu", "metal", "cuda") or not self.architecture:
             raise ValueError("calibration requires an explicit backend and architecture")
         if self.backend == "metal" and self.numerics.dtype != "float32":
             raise ValueError("Metal calibrations require float32")
@@ -187,10 +198,13 @@ def create_empirical_calibration(
     scores = np.asarray(trial_scores, dtype=np.float64)
     if scores.shape != (NULL_TRAJECTORIES,) or not np.isfinite(scores).all():
         raise ValueError("empirical calibration requires 1024 finite independent trajectory scores")
-    upper = UPPER_BOUNDS[signature.task] if upper_bound is None else float(upper_bound)
-    if upper != UPPER_BOUNDS[signature.task]:
+    expected_upper = _declared_upper_bound(signature)
+    upper = expected_upper if upper_bound is None else float(upper_bound)
+    if upper != expected_upper:
         raise ValueError("upper_bound must match the task's declared analytic bound")
-    lower = -1.0 if signature.task == "tracking" else 0.0
+    lower = (
+        -math.inf if signature.task == "narma10" else -1.0 if signature.task == "tracking" else 0.0
+    )
     if not math.isfinite(upper) or upper <= 0 or np.any(scores < lower) or np.any(scores > upper):
         raise ValueError("null scores must lie within the declared task bounds")
     ids = tuple(range(NULL_TRAJECTORIES)) if trajectory_ids is None else tuple(trajectory_ids)

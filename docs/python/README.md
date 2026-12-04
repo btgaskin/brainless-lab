@@ -30,6 +30,7 @@ Raw outcomes retain native task units. Matching calibration can supply a signed
 null-adjusted value. Sparse offline decoding uses whole-trial splits and fit-only
 scaling. Its labels never enter the online controller.
 
-The website reads generated development recordings. It contains no numerical engine.
-See [platform limits](../../site/src/content/docs/platform-limits.mdx) for supported
-scope and [ARCHIVE.md](../../ARCHIVE.md) for preserved historical evidence.
+The website publishes the documentation guide, static experiment reports validated by
+the Python renderer, and non-evaluative task illustrations. It contains no numerical
+simulation engine. See [platform limits](../../site/src/content/docs/platform-limits.mdx)
+for supported scope and [ARCHIVE.md](../../ARCHIVE.md) for preserved historical evidence.

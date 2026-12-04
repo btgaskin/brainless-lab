@@ -31,6 +31,8 @@ class _State:
     longest_rally: qd.types.NDArray[qd.i32, 1]
     decisions: qd.types.NDArray[qd.i32, 2]
     ties: qd.types.NDArray[qd.i32, 2]
+    modulator: qd.types.NDArray[None, 1]
+    rc_stats: qd.types.NDArray[None, 2]
 
 
 @dataclass(frozen=True)
@@ -42,12 +44,15 @@ class _Fixed:
     response_end: qd.types.NDArray[qd.i32, 2]
     labels: qd.types.NDArray[qd.i32, 2]
     rounds: qd.types.NDArray[qd.i32, 1]
-    reversal: qd.types.NDArray[qd.i32, 1]
+    scored_mask: qd.types.NDArray[qd.i32, 2]
+    scored_count: qd.types.NDArray[qd.i32, 1]
     feedback: qd.types.NDArray[qd.i32, 1]
     params: qd.types.NDArray[None, 2]
     angles: qd.types.NDArray[None, 2]
     draws: qd.types.NDArray[None, 3]
     draw_lengths: qd.types.NDArray[qd.i32, 1]
+    rc_targets: qd.types.NDArray[None, 2]
+    washout: qd.types.NDArray[qd.i32, 1]
 
 
 @dataclass(frozen=True)
@@ -205,6 +210,7 @@ def _advance_world(
     enabled: qd.i32,
     warmup: qd.i32,
 ):
+    s.modulator[b] = 0.0
     if enabled != 0 and s.done[b] == 0 and s.finite[b] != 0:
         valid = 1
         for e in range(2):
@@ -222,9 +228,11 @@ def _advance_world(
                 )
                 if (tick + 1) % 720 == 0:
                     s.physical[b, 2] *= -1
+                error = _wrap(s.physical[b, 0] - s.physical[b, 1], qd.math.pi)
+                alignment = qd.cos(error)
+                s.modulator[b] = alignment
                 if tick >= warmup:
-                    error = _wrap(s.physical[b, 0] - s.physical[b, 1], qd.math.pi)
-                    s.total[b] += qd.cos(error)
+                    s.total[b] += alignment
                     s.scored[b] += 1
                     s.outcome[b] = s.total[b] / s.scored[b]
             elif qd.static(f.kind == 1):
@@ -260,6 +268,11 @@ def _advance_world(
                         s.finite[b] = 0
                 s.physical[b, 0], s.physical[b, 1], s.physical[b, 2] = x, y, paddle
                 s.physical[b, 3], s.physical[b, 4], s.physical[b, 5] = vx, vy, past
+                if s.finite[b] != 0:
+                    if hit != 0:
+                        s.modulator[b] = 1.0
+                    elif miss != 0:
+                        s.modulator[b] = -1.0
                 if tick >= warmup:
                     s.hits[b] += hit
                     s.misses[b] += miss
@@ -291,11 +304,55 @@ def _advance_world(
                 s.physical[b, 3] = td + 0.02 * theta_acc
                 s.outcome[b] = tick + 1
                 s.scored[b] = tick + 1
-                if (
-                    qd.abs(s.physical[b, 0]) > 2.4
-                    or qd.abs(s.physical[b, 2]) > 0.2095
-                    or tick + 1 >= 15000
-                ):
+                failed_pole = qd.abs(s.physical[b, 0]) > 2.4 or qd.abs(s.physical[b, 2]) > 0.2095
+                if failed_pole:
+                    s.modulator[b] = -1.0
+                    s.done[b] = 1
+                else:
+                    s.modulator[b] = 1.0
+                    if tick + 1 >= 15000:
+                        s.done[b] = 1
+            elif qd.static(f.kind == 10):
+                if tick < f.lengths[b] and tick >= f.washout[b] and tick >= warmup:
+                    pred = effectors[b, 0]
+                    target = f.rc_targets[b, tick]
+                    diff = pred - target
+                    s.rc_stats[b, 0] += diff * diff
+                    s.rc_stats[b, 1] += target
+                    s.rc_stats[b, 2] += target * target
+                    s.scored[b] += 1
+                    n_scored = s.scored[b]
+                    mean_y = s.rc_stats[b, 1] / n_scored
+                    var_y = s.rc_stats[b, 2] / n_scored - mean_y * mean_y
+                    if var_y > 1e-12:
+                        mse = qd.max(0.0, s.rc_stats[b, 0] / n_scored)
+                        s.outcome[b] = 1.0 - qd.sqrt(mse / var_y)
+                    else:
+                        s.outcome[b] = 0.0
+                if tick + 1 >= f.lengths[b]:
+                    s.done[b] = 1
+            elif qd.static(f.kind == 11):
+                start_tick = qd.max(1, f.washout[b])
+                if tick < f.lengths[b] and tick >= start_tick and tick >= warmup:
+                    pred = effectors[b, 0]
+                    u_prev = f.stimuli[b, tick - 1, 0]
+                    s.rc_stats[b, 0] += pred * u_prev
+                    s.rc_stats[b, 1] += u_prev
+                    s.rc_stats[b, 2] += u_prev * u_prev
+                    s.rc_stats[b, 3] += pred
+                    s.rc_stats[b, 4] += pred * pred
+                    s.scored[b] += 1
+                    n_scored = s.scored[b]
+                    mean_y = s.rc_stats[b, 1] / n_scored
+                    mean_x = s.rc_stats[b, 3] / n_scored
+                    var_y = s.rc_stats[b, 2] / n_scored - mean_y * mean_y
+                    var_x = s.rc_stats[b, 4] / n_scored - mean_x * mean_x
+                    if var_x > 1e-12 and var_y > 1e-12:
+                        cov = s.rc_stats[b, 0] / n_scored - mean_x * mean_y
+                        s.outcome[b] = qd.min(1.0, qd.max(0.0, (cov * cov) / (var_x * var_y)))
+                    else:
+                        s.outcome[b] = 0.0
+                if tick + 1 >= f.lengths[b]:
                     s.done[b] = 1
             else:
                 round_ = s.round[b]
@@ -310,16 +367,21 @@ def _advance_world(
                         s.decisions[b, round_] = decision
                         s.ties[b, round_] = qd.cast(s.evidence[b, 0] == s.evidence[b, 1], qd.i32)
                         s.evidence[b, 0], s.evidence[b, 1] = 0, 0
+                        if qd.static(f.kind == 9):
+                            if f.feedback[b] != 0:
+                                if decision == f.labels[b, round_]:
+                                    s.modulator[b] = 1.0
+                                else:
+                                    s.modulator[b] = -1.0
                         s.round[b] += 1
                 if tick + 1 >= f.lengths[b]:
                     s.done[b] = 1
                     if qd.static(f.kind == 9):
                         correct = 0
-                        for k in range(16):
-                            r = f.reversal[b] - 1 + k
-                            if s.decisions[b, r] == f.labels[b, r]:
+                        for r in range(f.rounds[b]):
+                            if f.scored_mask[b, r] != 0 and s.decisions[b, r] == f.labels[b, r]:
                                 correct += 1
-                        s.outcome[b] = correct / 16.0
+                        s.outcome[b] = correct / f.scored_count[b]
                     else:
                         s.outcome[b] = qd.cast(s.decisions[b, 0] == f.labels[b, 0], qd.i32)
                     s.scored[b] = f.lengths[b]
@@ -329,6 +391,10 @@ def _advance_world(
                     s.finite[b] = 0
             if s.done[b] != 0 and not _finite(s.outcome[b]):
                 s.finite[b] = 0
+            if not _finite(s.modulator[b]):
+                s.finite[b] = 0
+            if s.finite[b] == 0:
+                s.modulator[b] = 0.0
     return s.finite[b], s.done[b], s.ticks[b], s.round[b]
 
 
@@ -380,148 +446,167 @@ def _control_world(
     # A second bundle path to the same ndarray can otherwise be treated as
     # independent storage during loop load optimisation.
     if enabled != 0:
-        # memory: first,last,second,context,mapping,feedback_seen,cue,
-        # random_choice,random_round,observation_tick.
-        choice = 1
-        if policy == 1:
-            if qd.static(c.kind <= 2):
-                if qd.static(c.kind == 2):
-                    if c.memory[b, 8] != tick:
+        if qd.static(c.kind >= 10):
+            if policy == 1:
+                signed = 2 * random_value - 1
+                c.effectors[b, 0] = qd.max(0, signed)
+                c.effectors[b, 1] = qd.max(0, -signed)
+            elif policy == 2:
+                c.effectors[b, 0] = 1.0
+                c.effectors[b, 1] = 0.0
+            elif policy == 3:
+                c.effectors[b, 0] = 0.0
+                c.effectors[b, 1] = 1.0
+            else:
+                c.effectors[b, 0] = 0.0
+                c.effectors[b, 1] = 0.0
+        else:
+            # memory: first,last,second,context,mapping,feedback_seen,cue,
+            # random_choice,random_round,observation_tick.
+            choice = 1
+            if policy == 1:
+                if qd.static(c.kind <= 2):
+                    if qd.static(c.kind == 2):
+                        if c.memory[b, 8] != tick:
+                            c.memory[b, 7] = 1
+                            if random_value >= 0.5:
+                                c.memory[b, 7] = 2
+                            c.memory[b, 8] = tick
+                        choice = c.memory[b, 7]
+                    else:
+                        signed = 2 * random_value - 1
+                        c.effectors[b, 0] = qd.max(0, signed)
+                        c.effectors[b, 1] = qd.max(0, -signed)
+                else:
+                    round_ = current_round if qd.static(c.kind == 9) else 0
+                    if c.memory[b, 8] != round_:
                         c.memory[b, 7] = 1
                         if random_value >= 0.5:
                             c.memory[b, 7] = 2
-                        c.memory[b, 8] = tick
+                        c.memory[b, 8] = round_
                     choice = c.memory[b, 7]
-                else:
-                    signed = 2 * random_value - 1
-                    c.effectors[b, 0] = qd.max(0, signed)
-                    c.effectors[b, 1] = qd.max(0, -signed)
             else:
-                round_ = current_round if qd.static(c.kind == 9) else 0
-                if c.memory[b, 8] != round_:
-                    c.memory[b, 7] = 1
-                    if random_value >= 0.5:
-                        c.memory[b, 7] = 2
-                    c.memory[b, 8] = round_
-                choice = c.memory[b, 7]
-        else:
-            # Observe once per world tick, even across 24 neural frames.
-            if c.memory[b, 9] != tick:
-                c.memory[b, 9] = tick
+                # Observe once per world tick, even across 24 neural frames.
+                if c.memory[b, 9] != tick:
+                    c.memory[b, 9] = tick
+                    if qd.static(c.kind == 5):
+                        if inputs[b, 0] + inputs[b, 1] > 0:
+                            c.memory[b, 0] = 1
+                            if inputs[b, 1] > inputs[b, 0]:
+                                c.memory[b, 0] = 2
+                        if inputs[b, 2] + inputs[b, 3] > 0:
+                            c.memory[b, 2] = 1
+                            if inputs[b, 3] > inputs[b, 2]:
+                                c.memory[b, 2] = 2
+                        c.memory[b, 1] = c.memory[b, 2]
+                    elif qd.static(c.kind == 7):
+                        if inputs[b, 0] + inputs[b, 1] > 0:
+                            c.memory[b, 3] = 1
+                            if inputs[b, 1] > inputs[b, 0]:
+                                c.memory[b, 3] = 2
+                        c.counts[b, 0] += inputs[b, 2] - inputs[b, 3]
+                        c.counts[b, 1] += inputs[b, 4] - inputs[b, 5]
+                        stream = c.memory[b, 3]
+                        if policy == 7:
+                            stream = 1
+                        elif policy == 8:
+                            stream = 3 - stream
+                        offset = stream * 2
+                        if inputs[b, offset] + inputs[b, offset + 1] > 0:
+                            c.memory[b, 1] = 1
+                            if inputs[b, offset + 1] > inputs[b, offset]:
+                                c.memory[b, 1] = 2
+                            if c.memory[b, 0] == 0:
+                                c.memory[b, 0] = c.memory[b, 1]
+                    elif qd.static(c.kind == 9):
+                        if inputs[b, 3] > 0:
+                            if (
+                                c.memory[b, 5] == 0
+                                and inputs[b, 4] + inputs[b, 5] > 0
+                                and policy == 0
+                            ):
+                                chosen = 1
+                                if inputs[b, 5] > inputs[b, 4]:
+                                    chosen = 2
+                                correct_choice = chosen
+                                if inputs[b, 6] <= inputs[b, 7]:
+                                    correct_choice = 3 - chosen
+                                c.memory[b, 4] = qd.cast(correct_choice != c.memory[b, 6], qd.i32)
+                            c.memory[b, 5] = 1
+                        else:
+                            c.memory[b, 5] = 0
+                            if inputs[b, 0] + inputs[b, 1] > 0:
+                                c.memory[b, 6] = 1
+                                if inputs[b, 1] > inputs[b, 0]:
+                                    c.memory[b, 6] = 2
+                    else:
+                        if inputs[b, 0] + inputs[b, 1] > 0:
+                            c.memory[b, 1] = 1
+                            if inputs[b, 1] > inputs[b, 0]:
+                                c.memory[b, 1] = 2
+                            if c.memory[b, 0] == 0:
+                                c.memory[b, 0] = c.memory[b, 1]
+                        if qd.static(c.kind == 6):
+                            c.counts[b, 0] += inputs[b, 0] - inputs[b, 1]
+                        elif qd.static(c.kind == 8):
+                            c.counts[b, 0] += inputs[b, 0]
+                            c.counts[b, 1] += inputs[b, 1]
+                            if inputs[b, 0] + inputs[b, 1] == 0 and inputs[b, 2] > 0:
+                                c.memory[b, 1] = 1
+                choice = qd.max(1, c.memory[b, 0])
                 if qd.static(c.kind == 5):
-                    if inputs[b, 0] + inputs[b, 1] > 0:
-                        c.memory[b, 0] = 1
-                        if inputs[b, 1] > inputs[b, 0]:
-                            c.memory[b, 0] = 2
-                    if inputs[b, 2] + inputs[b, 3] > 0:
-                        c.memory[b, 2] = 1
-                        if inputs[b, 3] > inputs[b, 2]:
-                            c.memory[b, 2] = 2
-                    c.memory[b, 1] = c.memory[b, 2]
+                    choice = 1
+                    if c.memory[b, 0] != c.memory[b, 2]:
+                        choice = 2
+                elif qd.static(c.kind == 6):
+                    choice = 1
+                    if c.counts[b, 0] < 0:
+                        choice = 2
                 elif qd.static(c.kind == 7):
-                    if inputs[b, 0] + inputs[b, 1] > 0:
-                        c.memory[b, 3] = 1
-                        if inputs[b, 1] > inputs[b, 0]:
-                            c.memory[b, 3] = 2
-                    c.counts[b, 0] += inputs[b, 2] - inputs[b, 3]
-                    c.counts[b, 1] += inputs[b, 4] - inputs[b, 5]
                     stream = c.memory[b, 3]
                     if policy == 7:
                         stream = 1
                     elif policy == 8:
                         stream = 3 - stream
-                    offset = stream * 2
-                    if inputs[b, offset] + inputs[b, offset + 1] > 0:
-                        c.memory[b, 1] = 1
-                        if inputs[b, offset + 1] > inputs[b, offset]:
-                            c.memory[b, 1] = 2
-                        if c.memory[b, 0] == 0:
-                            c.memory[b, 0] = c.memory[b, 1]
-                elif qd.static(c.kind == 9):
-                    if inputs[b, 3] > 0:
-                        if c.memory[b, 5] == 0 and inputs[b, 4] + inputs[b, 5] > 0 and policy == 0:
-                            chosen = 1
-                            if inputs[b, 5] > inputs[b, 4]:
-                                chosen = 2
-                            correct_choice = chosen
-                            if inputs[b, 6] <= inputs[b, 7]:
-                                correct_choice = 3 - chosen
-                            c.memory[b, 4] = qd.cast(correct_choice != c.memory[b, 6], qd.i32)
-                        c.memory[b, 5] = 1
-                    else:
-                        c.memory[b, 5] = 0
-                        if inputs[b, 0] + inputs[b, 1] > 0:
-                            c.memory[b, 6] = 1
-                            if inputs[b, 1] > inputs[b, 0]:
-                                c.memory[b, 6] = 2
-                else:
-                    if inputs[b, 0] + inputs[b, 1] > 0:
-                        c.memory[b, 1] = 1
-                        if inputs[b, 1] > inputs[b, 0]:
-                            c.memory[b, 1] = 2
-                        if c.memory[b, 0] == 0:
-                            c.memory[b, 0] = c.memory[b, 1]
-                    if qd.static(c.kind == 6):
-                        c.counts[b, 0] += inputs[b, 0] - inputs[b, 1]
-                    elif qd.static(c.kind == 8):
-                        c.counts[b, 0] += inputs[b, 0]
-                        c.counts[b, 1] += inputs[b, 1]
-                        if inputs[b, 0] + inputs[b, 1] == 0 and inputs[b, 2] > 0:
-                            c.memory[b, 1] = 1
-            choice = qd.max(1, c.memory[b, 0])
-            if qd.static(c.kind == 5):
-                choice = 1
-                if c.memory[b, 0] != c.memory[b, 2]:
-                    choice = 2
-            elif qd.static(c.kind == 6):
-                choice = 1
-                if c.counts[b, 0] < 0:
-                    choice = 2
-            elif qd.static(c.kind == 7):
-                stream = c.memory[b, 3]
-                if policy == 7:
-                    stream = 1
-                elif policy == 8:
-                    stream = 3 - stream
-                choice = 1
-                if c.counts[b, stream - 1] < 0:
-                    choice = 2
-            elif qd.static(c.kind == 8):
-                if policy == 9:
                     choice = 1
-                    if c.counts[b, 1] > c.counts[b, 0]:
+                    if c.counts[b, stream - 1] < 0:
                         choice = 2
-            elif qd.static(c.kind == 9):
-                choice = c.memory[b, 6]
-                if c.memory[b, 4] != 0:
-                    choice = 3 - choice
-            if policy == 2:
-                choice = 1
-            elif policy == 3:
-                choice = 2
-            elif policy == 4:
-                choice = 1
-                if qd.static(c.kind == 5):
-                    a, d = 1, 1
-                    if inputs[b, 1] > inputs[b, 0]:
-                        a = 2
-                    if inputs[b, 3] > inputs[b, 2]:
-                        d = 2
-                    if a != d:
-                        choice = 2
-                else:
-                    if inputs[b, 1] > inputs[b, 0]:
-                        choice = 2
-            elif policy == 5:
-                choice = c.memory[b, 1]
-            elif policy == 6:
-                choice = qd.max(1, c.memory[b, 0])
-        if qd.static(c.kind >= 2):
-            c.effectors[b, 0] = qd.cast(choice == 1, qd.i32)
-            c.effectors[b, 1] = qd.cast(choice == 2, qd.i32)
-        elif policy != 1:
-            c.effectors[b, 0] = qd.cast(choice == 1, qd.i32)
-            c.effectors[b, 1] = qd.cast(choice == 2, qd.i32)
+                elif qd.static(c.kind == 8):
+                    if policy == 9:
+                        choice = 1
+                        if c.counts[b, 1] > c.counts[b, 0]:
+                            choice = 2
+                elif qd.static(c.kind == 9):
+                    choice = c.memory[b, 6]
+                    if c.memory[b, 4] != 0:
+                        choice = 3 - choice
+                if policy == 2:
+                    choice = 1
+                elif policy == 3:
+                    choice = 2
+                elif policy == 4:
+                    choice = 1
+                    if qd.static(c.kind == 5):
+                        a, d = 1, 1
+                        if inputs[b, 1] > inputs[b, 0]:
+                            a = 2
+                        if inputs[b, 3] > inputs[b, 2]:
+                            d = 2
+                        if a != d:
+                            choice = 2
+                    else:
+                        if inputs[b, 1] > inputs[b, 0]:
+                            choice = 2
+                elif policy == 5:
+                    choice = c.memory[b, 1]
+                elif policy == 6:
+                    choice = qd.max(1, c.memory[b, 0])
+            if qd.static(c.kind >= 2):
+                c.effectors[b, 0] = qd.cast(choice == 1, qd.i32)
+                c.effectors[b, 1] = qd.cast(choice == 2, qd.i32)
+            elif policy != 1:
+                c.effectors[b, 0] = qd.cast(choice == 1, qd.i32)
+                c.effectors[b, 1] = qd.cast(choice == 2, qd.i32)
 
 
 @qd.kernel(fastcache=True)
@@ -630,7 +715,7 @@ def _run_control(
                 qd.i32,
             )
             index = offset
-            if qd.static(f.kind >= 3):
+            if qd.static(f.kind >= 3 and f.kind <= 9):
                 index = qd.min(current_round, uniform_tile.shape[0] - 1)
             random_value = uniform_tile[index, b]
             frames = 1
@@ -730,6 +815,25 @@ class TaskBatch:
             ):
                 values = getattr(initial, name)
                 host[b, : values.size] = values
+        scored_mask = np.zeros((B, max_rounds), dtype=np.int32)
+        scored_count = np.ones(B, dtype=np.int32)
+        if self.kind == "reversal_adaptation":
+            for b, initial in enumerate(initials):
+                revs = initial.metadata.get(
+                    "reversal_rounds", (initial.metadata["reversal_round"],)
+                )
+                w = int(initial.options["scored_post_rounds"])
+                for rev in revs:
+                    scored_mask[b, rev - 1 : rev - 1 + w] = 1
+                scored_count[b] = int(np.sum(scored_mask[b]))
+        rc_target_len = max_length if self.kind == "narma10" else 1
+        rc_targets = np.zeros((B, rc_target_len), dtype=np.float64)
+        if self.kind == "narma10":
+            for b, initial in enumerate(initials):
+                target_values = np.asarray(initial.metadata["targets"], dtype=np.float64)
+                rc_targets[b, : target_values.size] = target_values
+            validate_cast((rc_targets,), self.dtype)
+        washout = [int(v.options.get("washout", 0)) for v in initials]
         self._state = _State(
             zeros((B, R)),
             upload([v.physical for v in initials]),
@@ -749,6 +853,8 @@ class TaskBatch:
             zeros(B, True),
             zeros((B, max_rounds), True),
             zeros((B, max_rounds), True),
+            zeros(B),
+            zeros((B, 5)),
         )
         self._fixed = _Fixed(
             KINDS[self.kind],
@@ -758,12 +864,15 @@ class TaskBatch:
             upload(ends, True),
             upload(labels, True),
             upload([v.labels.size for v in initials], True),
-            upload([v.metadata.get("reversal_round", 0) for v in initials], True),
+            upload(scored_mask, True),
+            upload(scored_count, True),
             upload([v.options.get("feedback_mode") == "visible" for v in initials], True),
             upload(params),
             upload(angles),
             upload(draws),
             upload([v.draws.shape[0] for v in initials], True),
+            upload(rc_targets),
+            upload(washout, True),
         )
         memory = np.zeros((B, 10), dtype=np.int32)
         memory[:, [1, 2, 3, 6, 7]] = 1
@@ -825,6 +934,10 @@ class TaskBatch:
     @property
     def finite(self):
         return self._state.finite
+
+    @property
+    def modulator(self):
+        return self._state.modulator
 
     def _check(self, active):
         if active.shape != (self.batch_size,) or active.dtype != qd.i32:

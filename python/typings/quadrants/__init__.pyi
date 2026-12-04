@@ -21,6 +21,14 @@ f64 = float
 
 cpu: Any
 metal: Any
+cuda: Any
+x64: Any
+x86_64: Any
+arm64: Any
+vulkan: Any
+amdgpu: Any
+extension: Any
+is_extension_supported: Any
 __version__: tuple[int, int, int]
 
 class ndarray:

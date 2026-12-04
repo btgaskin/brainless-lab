@@ -1,0 +1,114 @@
+format = "brainlesslab-report"
+format_version = 1
+id = "cross-model-baselines"
+title = "Cross-model baselines: closed-loop control and dynamical capacity"
+description = "Paired 64-node CPU64 baseline comparison across Falandays, SORN, ESN and LIF on closed-loop control (Tracking, Pong) and offline-decoded dynamical capacity (NARMA-10, Linear Memory Capacity)."
+summary = "Paired 64-node CPU64 baselines across Falandays, SORN, ESN and LIF show that closed-loop physical control and offline scalar dynamical capacity rank reservoir families differently, with unplastic ESN leading dynamical capacity and Tracking while SORN leads Pong."
+tier = "flagship"
+display_order = 1
+further_work = "Input-gain and threshold-regime calibration for spiking LIF networks across scalar and multi-channel tasks, alongside matched-activity comparisons and timed plasticity-freezing interventions on fresh seed partitions."
+authors = [
+    "Ben Gaskin",
+]
+tags = [
+    "cross-model",
+    "baselines",
+    "falandays",
+    "sorn",
+    "esn",
+    "lif",
+    "closed-loop",
+    "dynamical-capacity",
+    "exploratory",
+]
+records = [
+    "tracking-20261204T122348Z-c2960fdb",
+    "pong-20261204T122416Z-93164e5b",
+    "narma10-20261204T122547Z-75b369d4",
+    "linear-memory-capacity-20261204T122615Z-613c8cec",
+]
+supplements = []
+selection = "All four cross-model baseline plans (Tracking, Pong, NARMA-10 and Linear Memory Capacity) and all eight declared reservoir conditions per task."
+
+[[related_reports]]
+id = "adaptation-under-change"
+label = "Adaptation under change"
+note = "Companion flagship study testing whether local and reward-modulated plasticity recover performance after cue-mapping reversals and mid-trial lesions."
+
+[[related_reports]]
+id = "initialisation-plasticity-comparison"
+label = "Recurrent scale and adaptation: Falandays and SORN"
+note = "32-block recurrent-scale sweep separating synaptic and intrinsic adaptation across Falandays and SORN on Tracking and Pong."
+
+[[views]]
+id = "closed-loop-baselines"
+kind = "custom"
+records = [
+    "tracking-20261204T122348Z-c2960fdb",
+    "pong-20261204T122416Z-93164e5b",
+]
+asset = "assets/closed-loop-baselines.png"
+analysis = "analyses/analysis.toml"
+caption = "Closed-loop control baselines on Tracking (raw track_score, 2,000 ticks) and Pong (raw hit_rate, 7,200 ticks). Points show means and horizontal bars show pointwise 95% block-bootstrap intervals across 16 independent wiring blocks (four full-reset trials per block; 5,000 Philox resamples). Dashed vertical lines and grey bands mark the 1,024-trajectory CPU64 random-action calibration null and its 95% interval."
+alt = "Horizontal point-and-interval comparison of all eight reservoir conditions on Tracking and Pong against the random-action calibration null."
+
+[[views]]
+id = "dynamical-capacity"
+kind = "custom"
+records = [
+    "narma10-20261204T122547Z-75b369d4",
+    "linear-memory-capacity-20261204T122615Z-613c8cec",
+]
+asset = "assets/dynamical-capacity.png"
+analysis = "analyses/analysis.toml"
+caption = "Offline-decoded dynamical capacity on NARMA-10 (1 minus NRMSE) and Linear Memory Capacity (sum of squared correlations over lags 1 to 24). Solid markers show evaluation-split ridge decoder means and 95% block-bootstrap intervals across eight independent wiring blocks (four fit, two validation and four evaluation whole trials per block); open markers immediately below each condition show the paired shifted-target permutation null."
+alt = "Horizontal point-and-interval comparison of offline-decoded NARMA-10 and Linear Memory Capacity scores against shifted-target permutation nulls for all eight conditions."
+
+[[views]]
+id = "memory-capacity-curves"
+kind = "custom"
+records = [
+    "linear-memory-capacity-20261204T122615Z-613c8cec",
+]
+asset = "assets/memory-capacity-curves.png"
+analysis = "analyses/analysis.toml"
+caption = "Per-lag linear memory decay r²(k) across input delays k = 1 to 24 ticks, grouped by reservoir family on shared axes. Lines connect sampled means and shaded bands show pointwise 95% block-bootstrap intervals across eight independent wiring blocks."
+alt = "Four-panel comparison of per-lag squared correlation r squared from lag 1 to 24 across Falandays, SORN, ESN and LIF."
+
+[[views]]
+id = "closed-loop-outcomes"
+kind = "custom"
+records = [
+    "tracking-20261204T122348Z-c2960fdb",
+    "pong-20261204T122416Z-93164e5b",
+]
+asset = "assets/closed-loop-outcomes.csv"
+analysis = "analyses/analysis.toml"
+caption = "Complete closed-loop Tracking and Pong outcomes: raw task means, pointwise 95% block-bootstrap intervals, empirical CPU64 calibration-adjusted normalised estimates and calibration status."
+alt = "Complete closed-loop Tracking and Pong outcome table."
+
+[[views]]
+id = "dynamical-outcomes"
+kind = "custom"
+records = [
+    "narma10-20261204T122547Z-75b369d4",
+    "linear-memory-capacity-20261204T122615Z-613c8cec",
+]
+asset = "assets/dynamical-outcomes.csv"
+analysis = "analyses/analysis.toml"
+caption = "Complete offline-decoded NARMA-10 and Linear Memory Capacity outcomes, paired shifted-target nulls, excess over null and post-washout activity diagnostics."
+alt = "Complete offline dynamical capacity outcome table."
+
+[[views]]
+id = "paired-contrasts"
+kind = "custom"
+records = [
+    "tracking-20261204T122348Z-c2960fdb",
+    "pong-20261204T122416Z-93164e5b",
+    "narma10-20261204T122547Z-75b369d4",
+    "linear-memory-capacity-20261204T122615Z-613c8cec",
+]
+asset = "assets/paired-contrasts.csv"
+analysis = "analyses/analysis.toml"
+caption = "Within-family and cross-family paired block contrasts across all four tasks with pointwise 95% block-bootstrap intervals."
+alt = "Paired block contrast table across all four tasks."

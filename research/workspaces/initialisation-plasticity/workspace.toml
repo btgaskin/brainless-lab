@@ -48,3 +48,235 @@ path = "notes/source-map.md"
 id = "report"
 kind = "report"
 path = "reports/initialisation-plasticity"
+
+[[references]]
+id = "cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4"
+kind = "record"
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4"
+sha256 = "3c4d1f01d9817077b40df8a7cb1d79215d724802d4221276c76f7f56481dabe5"
+
+[[references]]
+id = "attempt-cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4"
+kind = "note"
+path = "notes/attempt-cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4.md"
+followup_of = "cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4"
+
+[[references]]
+id = "delayed_cue-coarse-20261011T133047Z-f8ff0573"
+kind = "record"
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573"
+sha256 = "b3d3d3e48955909cbcb31d86ad19a65c24c992e2d27bb40b339d53e268c38bd5"
+
+[[references]]
+id = "attempt-delayed_cue-coarse-20261011T133047Z-f8ff0573"
+kind = "note"
+path = "notes/attempt-delayed_cue-coarse-20261011T133047Z-f8ff0573.md"
+followup_of = "delayed_cue-coarse-20261011T133047Z-f8ff0573"
+
+[[references]]
+id = "pong-coarse-20261011T133049Z-33d09569"
+kind = "record"
+path = "records/pong-coarse-20261011T133049Z-33d09569"
+sha256 = "68c1cdac8d09133a9b4cdfc2faa4482b1d00a644e1763a6811aaaeb944347aff"
+
+[[references]]
+id = "attempt-pong-coarse-20261011T133049Z-33d09569"
+kind = "note"
+path = "notes/attempt-pong-coarse-20261011T133049Z-33d09569.md"
+followup_of = "pong-coarse-20261011T133049Z-33d09569"
+
+[[references]]
+id = "tracking-coarse-20261011T133155Z-cc449ad5"
+kind = "record"
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5"
+sha256 = "e422ce3ac565e6874492b396b3ddf5c8e40c04dec7171d545688ae53e6c7321e"
+
+[[references]]
+id = "attempt-tracking-coarse-20261011T133155Z-cc449ad5"
+kind = "note"
+path = "notes/attempt-tracking-coarse-20261011T133155Z-cc449ad5.md"
+followup_of = "tracking-coarse-20261011T133155Z-cc449ad5"
+
+[[references]]
+id = "analysis-coarse"
+kind = "analysis"
+path = "analyses/analysis-coarse.toml"
+
+[[references]]
+id = "tracking-refine1"
+kind = "plan"
+path = "plans/tracking-refine1.toml"
+
+[[references]]
+id = "pong-refine1"
+kind = "plan"
+path = "plans/pong-refine1.toml"
+
+[[references]]
+id = "cartpole_plank_easy-refine1"
+kind = "plan"
+path = "plans/cartpole_plank_easy-refine1.toml"
+
+[[references]]
+id = "delayed_cue-refine1"
+kind = "plan"
+path = "plans/delayed_cue-refine1.toml"
+
+[[references]]
+id = "refinement-1"
+kind = "analysis"
+path = "analyses/refinement-1.toml"
+
+[[references]]
+id = "cartpole_plank_easy-refine1-20261011T133325Z-949e9a88"
+kind = "record"
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88"
+sha256 = "3f0cc42e6dd6a15220024805a8d77b0bac913c61a197e73b7b69974380321cec"
+
+[[references]]
+id = "attempt-cartpole_plank_easy-refine1-20261011T133325Z-949e9a88"
+kind = "note"
+path = "notes/attempt-cartpole_plank_easy-refine1-20261011T133325Z-949e9a88.md"
+followup_of = "cartpole_plank_easy-refine1-20261011T133325Z-949e9a88"
+
+[[references]]
+id = "delayed_cue-refine1-20261011T133327Z-8b4771db"
+kind = "record"
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db"
+sha256 = "153cb9c2ec810e69f6ada147f454d950094fa7e6b906e883b44dcbb036b7dd64"
+
+[[references]]
+id = "attempt-delayed_cue-refine1-20261011T133327Z-8b4771db"
+kind = "note"
+path = "notes/attempt-delayed_cue-refine1-20261011T133327Z-8b4771db.md"
+followup_of = "delayed_cue-refine1-20261011T133327Z-8b4771db"
+
+[[references]]
+id = "pong-refine1-20261011T133329Z-311e5c69"
+kind = "record"
+path = "records/pong-refine1-20261011T133329Z-311e5c69"
+sha256 = "559b1d6f1d479c6b3e977d5fc9182facfa54d8db05940306e12b31156a778e18"
+
+[[references]]
+id = "attempt-pong-refine1-20261011T133329Z-311e5c69"
+kind = "note"
+path = "notes/attempt-pong-refine1-20261011T133329Z-311e5c69.md"
+followup_of = "pong-refine1-20261011T133329Z-311e5c69"
+
+[[references]]
+id = "tracking-refine1-20261011T133349Z-6f4d9f64"
+kind = "record"
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64"
+sha256 = "4dd8c13899871b8735eba63a3080932034f67cc02c3c50f296c3fd979f326c33"
+
+[[references]]
+id = "attempt-tracking-refine1-20261011T133349Z-6f4d9f64"
+kind = "note"
+path = "notes/attempt-tracking-refine1-20261011T133349Z-6f4d9f64.md"
+followup_of = "tracking-refine1-20261011T133349Z-6f4d9f64"
+
+[[references]]
+id = "analysis-refine1"
+kind = "analysis"
+path = "analyses/analysis-refine1.toml"
+
+[[references]]
+id = "tracking-refine2"
+kind = "plan"
+path = "plans/tracking-refine2.toml"
+
+[[references]]
+id = "pong-refine2"
+kind = "plan"
+path = "plans/pong-refine2.toml"
+
+[[references]]
+id = "cartpole_plank_easy-refine2"
+kind = "plan"
+path = "plans/cartpole_plank_easy-refine2.toml"
+
+[[references]]
+id = "delayed_cue-refine2"
+kind = "plan"
+path = "plans/delayed_cue-refine2.toml"
+
+[[references]]
+id = "refinement-2"
+kind = "analysis"
+path = "analyses/refinement-2.toml"
+
+[[references]]
+id = "cartpole_plank_easy-refine2-20261011T133416Z-86fc1744"
+kind = "record"
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744"
+sha256 = "48af8e6c8324170de577828b830df95bff3e824e70ab7c99ac061115fa23874c"
+
+[[references]]
+id = "attempt-cartpole_plank_easy-refine2-20261011T133416Z-86fc1744"
+kind = "note"
+path = "notes/attempt-cartpole_plank_easy-refine2-20261011T133416Z-86fc1744.md"
+followup_of = "cartpole_plank_easy-refine2-20261011T133416Z-86fc1744"
+
+[[references]]
+id = "delayed_cue-refine2-20261011T133421Z-40d2a4bc"
+kind = "record"
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc"
+sha256 = "383f2429e20d196022a53c03086bc56dd700f11d783aa976d8eb490817e8e1b2"
+
+[[references]]
+id = "attempt-delayed_cue-refine2-20261011T133421Z-40d2a4bc"
+kind = "note"
+path = "notes/attempt-delayed_cue-refine2-20261011T133421Z-40d2a4bc.md"
+followup_of = "delayed_cue-refine2-20261011T133421Z-40d2a4bc"
+
+[[references]]
+id = "pong-refine2-20261011T133422Z-e4a8f158"
+kind = "record"
+path = "records/pong-refine2-20261011T133422Z-e4a8f158"
+sha256 = "5c5a296829dfc6ef524874f09d0bc7e0d6c1b665d701e17cda21631ff15d9b93"
+
+[[references]]
+id = "attempt-pong-refine2-20261011T133422Z-e4a8f158"
+kind = "note"
+path = "notes/attempt-pong-refine2-20261011T133422Z-e4a8f158.md"
+followup_of = "pong-refine2-20261011T133422Z-e4a8f158"
+
+[[references]]
+id = "tracking-refine2-20261011T133443Z-43ed2e8d"
+kind = "record"
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d"
+sha256 = "7a38dcbf49242da45589974325032c3da7ed19a177023230932a26c0b19ea9c8"
+
+[[references]]
+id = "attempt-tracking-refine2-20261011T133443Z-43ed2e8d"
+kind = "note"
+path = "notes/attempt-tracking-refine2-20261011T133443Z-43ed2e8d.md"
+followup_of = "tracking-refine2-20261011T133443Z-43ed2e8d"
+
+[[references]]
+id = "analysis-final"
+kind = "analysis"
+path = "analyses/analysis-final.toml"
+
+[[references]]
+id = "observations-2026-10-12"
+kind = "note"
+path = "notes/observations-2026-10-12.md"
+followup_of = "analysis-final"
+
+[[references]]
+id = "chart-presentation-v2"
+kind = "analysis"
+path = "analyses/chart-presentation-v2.toml"
+
+[[references]]
+id = "construction-review"
+kind = "note"
+path = "notes/construction-review.md"
+followup_of = "analysis-final"
+
+[[references]]
+id = "sorn-comparison"
+kind = "note"
+path = "notes/sorn-comparison.md"
+followup_of = "analysis-final"

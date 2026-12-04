@@ -1,0 +1,107 @@
+format = "brainlesslab-report"
+format_version = 1
+id = "adaptation-under-change"
+title = "Adaptation under change: rule reversals, timed freezing and structural lesions"
+description = "A paired 16-block exploratory study of hidden rule reversals, timed weight freezing and mid-trial 25% node lesions across five 64-node reservoir models."
+summary = "Timed freezing confirms the Falandays operating-range hypothesis at scale 1.0 on Tracking (+0.410 over tick-1 freezing), synaptic adaptation buffers scale-0.3 Tracking lesions (+0.035 relative protection) while mid-trial lesions raise Falandays Pong hit rate (+0.039), and all five fixed-readout models remain near chance on hidden rule reversals."
+tier = "flagship"
+display_order = 2
+further_work = "Evaluate plastic effector readouts on hidden rule reversals, sweep spiking input gain so LIF and R-STDP operate above floor on Tracking, and capture firing-rate and weight trajectories across timed-freeze and lesion ticks."
+authors = [
+    "Ben Gaskin",
+]
+tags = [
+    "adaptation",
+    "reversal",
+    "freezing",
+    "lesion",
+    "falandays",
+    "sorn",
+    "lif",
+    "rstdp",
+    "esn",
+    "exploratory",
+]
+records = [
+    "reversal-single-20261204T122000Z-cf33b469",
+    "reversal-double-20261204T122010Z-b409667f",
+    "tracking-interventions-20261204T122027Z-67d18667",
+    "pong-interventions-20261204T122037Z-db0f8e6d",
+]
+supplements = []
+selection = "All four pre-specified plans and every completed condition (44 conditions, 2,816 trials, zero failures)."
+notes = []
+
+[[related_reports]]
+id = "cross-model-baselines"
+label = "Cross-model baselines across five reservoir architectures"
+note = "Paired baseline profiles of Falandays, SORN, LIF, R-STDP and ESN across memory, control and continuous benchmark tasks."
+
+[[related_reports]]
+id = "initialisation-plasticity-comparison"
+label = "Recurrent scale and adaptation: Falandays and SORN"
+note = "Paired 32-block recurrent-scale sweep on Tracking and Pong whose further-work section proposed the timed-freezing test evaluated here."
+
+[[views]]
+id = "reversal-comparison"
+kind = "custom"
+records = [
+    "reversal-single-20261204T122000Z-cf33b469",
+    "reversal-double-20261204T122010Z-b409667f",
+]
+asset = "assets/reversal-comparison.png"
+analysis = "analyses/analysis.toml"
+caption = "Hidden rule reversals: native post-reversal adaptation_accuracy (left) and paired contrasts (right). Pointwise 95% block-bootstrap intervals across 16 independent wiring blocks × four trials. Dashed line marks analytic chance (0.50); solid vertical line marks zero difference."
+alt = "Single and double rule reversal accuracy and paired model contrasts for Falandays, SORN, LIF, R-STDP and ESN."
+
+[[views]]
+id = "timed-freezing"
+kind = "custom"
+records = [
+    "tracking-interventions-20261204T122027Z-67d18667",
+    "pong-interventions-20261204T122037Z-db0f8e6d",
+]
+asset = "assets/timed-freezing.png"
+analysis = "analyses/analysis.toml"
+caption = "Timed weight freezing on Tracking (top, freeze at tick 500 vs tick 1 and always adapting) and Pong (bottom, freeze at tick 1,800 vs tick 1 and always adapting). Native outcomes on left; paired block-bootstrap contrasts with zero reference lines on right (16 blocks × four trials)."
+alt = "Timed weight freezing outcomes and paired contrasts on Tracking and Pong."
+
+[[views]]
+id = "lesion-recovery"
+kind = "custom"
+records = [
+    "tracking-interventions-20261204T122027Z-67d18667",
+    "pong-interventions-20261204T122037Z-db0f8e6d",
+]
+asset = "assets/lesion-recovery.png"
+analysis = "analyses/analysis.toml"
+caption = "Mid-trial 25% structural node lesions on Tracking (top, tick 1,000) and Pong (bottom, tick 3,600). Intact vs lesioned native outcomes on left; paired lesion minus intact contrasts with 95% block-bootstrap intervals on right (16 blocks × four trials)."
+alt = "Mid-trial 25% node lesion outcomes and paired impacts on Tracking and Pong."
+
+[[views]]
+id = "outcomes"
+kind = "custom"
+records = [
+    "reversal-single-20261204T122000Z-cf33b469",
+    "reversal-double-20261204T122010Z-b409667f",
+    "tracking-interventions-20261204T122027Z-67d18667",
+    "pong-interventions-20261204T122037Z-db0f8e6d",
+]
+asset = "assets/outcomes.csv"
+analysis = "analyses/analysis.toml"
+caption = "Complete condition outcomes across all four plans; native task units, analytic null-adjusted reversal accuracy where available, and pointwise 95% block-bootstrap intervals."
+alt = "Complete condition outcomes table."
+
+[[views]]
+id = "contrasts"
+kind = "custom"
+records = [
+    "reversal-single-20261204T122000Z-cf33b469",
+    "reversal-double-20261204T122010Z-b409667f",
+    "tracking-interventions-20261204T122027Z-67d18667",
+    "pong-interventions-20261204T122037Z-db0f8e6d",
+]
+asset = "assets/contrasts.csv"
+analysis = "analyses/analysis.toml"
+caption = "Complete paired contrasts across reversals, timed freezing and structural node lesions; native task units and pointwise 95% block-bootstrap intervals."
+alt = "Complete paired contrasts table."

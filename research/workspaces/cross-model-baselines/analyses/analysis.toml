@@ -1,0 +1,187 @@
+format = "brainlesslab-analysis"
+format_version = 1
+id = "cross-model-analysis"
+command = "uv run python research/workspaces/cross-model-baselines/analyses/analyse.py"
+environment = "Python 3.12.13; macOS-26.4.1-arm64-arm-64bit; numpy 2.5.3; matplotlib 3.11.2; quadrants 1.3.3; brainlesslab 0.4.0"
+seeds = [
+    "2026120401",
+    "2026120402",
+    "510301",
+    "510302",
+    "510401",
+    "510402",
+]
+method = "Closed-loop Tracking and Pong average four full-reset trials per independent wiring block (16 blocks) with shared Philox block-bootstrap indices (5,000 draws, pointwise 95% percentile intervals) and retain empirical 1,024-trajectory CPU64 calibration intervals. NARMA-10 and Linear Memory Capacity execute the exact submitted plans with rc_states recording on CPU64, verify trial-by-trial seed and wiring identity against the attached portable records, fit leakage-free offline continuous ridge decoders (4 fit / 2 validation / 4 evaluation whole trials per block across 8 independent wiring blocks) with shifted-target permutation nulls, and compute 5,000-draw Philox block-bootstrap pointwise 95% intervals."
+independent_unit = "construction block"
+status = "completed"
+
+[[source]]
+path = "analyses/source-analysis.py"
+sha256 = "896131f8a05df64a6ae631823912ea4b1f3b612397d9b35b55fd792c281dadf6"
+
+[[source]]
+path = "analyses/source-report-style.py"
+sha256 = "2411251092c56e4ce28b409270e91def191928fbebef67d71d9576f135b1ad95"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/record.toml"
+sha256 = "dce5848a445ada8e3f06b7b0b97485faea5cf304b62d8ce8a6e6d89f7286e8d1"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/request.toml"
+sha256 = "af2aff22033e8b37f21bd6fde956081ff9dc28e365c7c548a3c741e86b7597f7"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/resolved.toml"
+sha256 = "a6b31337252418cb1a8fcda5e3fc944bf8abd5876b198471d2a720f1154a8689"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/trials.csv"
+sha256 = "23e53c21f88af40183680eb248a1debfd10184a901f673e17a1d9191b0a3e427"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/seeds.csv"
+sha256 = "19fa31ea674721cb52cb9b40b5ab35a958b926c260ba6f4cdd9ebca534b6a031"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/summary/summary.json"
+sha256 = "dca703a57feb3238588d354b94bf03a2c0a26c0f173ce19c6e668cdf26c57dec"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/tracking-20261204T122348Z-c2960fdb/calibration.json"
+sha256 = "35fec144126bc38b7c9e229a13d7fea98fe2f69c25df9715c457d1e7ec22517c"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/record.toml"
+sha256 = "f380f1f88acaf2fb2f6bd83b61b730f59e63b6ffbed71d2967192a0ce8205f5e"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/request.toml"
+sha256 = "54d8d7d57cdce91f1637d6a399afe1801b12bd47d10daa36f62c3cef11e56523"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/resolved.toml"
+sha256 = "7ae516fee4aac45fdcb058a37160c349db9f7460170074d429bcb540f0a37d65"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/trials.csv"
+sha256 = "746d8ba209aa87a6aa2c0a2a58f758bd0780eb9df18ae07e1f7e911a8581f9b3"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/seeds.csv"
+sha256 = "242384668ffe24016b438ede3783ba9dce5e0ee138428cb4e7da0b80d5d52a77"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/summary/summary.json"
+sha256 = "427df572e06ff02817c5ccbf350538538a6a639a2ee040495418a241eed15a78"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/pong-20261204T122416Z-93164e5b/calibration.json"
+sha256 = "d456731b9ca5b3b3150a012c7d4c079b7d7e6fb0c803b6aba2863a263bde738c"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/narma10-20261204T122547Z-75b369d4/record.toml"
+sha256 = "970e5cf2a5697baa3bc27504b31a3b5dfd576731ec7dfe0179f6611af665e1ff"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/narma10-20261204T122547Z-75b369d4/request.toml"
+sha256 = "3201df5e5d072365dd8345e399f45b657ac9b3c1b5bad295a08334c5e684ef85"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/narma10-20261204T122547Z-75b369d4/resolved.toml"
+sha256 = "b25fd4c68215686464dcf38f923a8e7b8d280d19693ef0bc3af7c824dbd5b871"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/narma10-20261204T122547Z-75b369d4/trials.csv"
+sha256 = "329ba3fda0e3033b34ed079d4776814bd58d7c688809bc1f9eb5577fee6a9960"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/narma10-20261204T122547Z-75b369d4/seeds.csv"
+sha256 = "060e9c552d0013146e2f5b89d477b36a464a6016fbf679f2d9a0026a5d0197c1"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/narma10-20261204T122547Z-75b369d4/summary/summary.json"
+sha256 = "1107baa8bd4513c9011938c0c9ce09486302c1d4b519f500509fba6248c042e2"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec/record.toml"
+sha256 = "0a0f62f15463043da4a311a7df88bc6b27b179f45be1f326aa9ac464799d345f"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec/request.toml"
+sha256 = "1ce9a888fd18a3f9f1d64c1a7bd8c79fe3c06a6e6bb1f34374bba66e150c6124"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec/resolved.toml"
+sha256 = "e049b3da32adcc982886428d3136e63cf974f12d633f5399441658159a96ff74"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec/trials.csv"
+sha256 = "fc159e54dfeb3df36d9d6f1cb7ed084d9aa12ca7aeba1d3088a0e4f89f22c1f1"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec/seeds.csv"
+sha256 = "fcc373bfe202e8cf3af9fbbd13b3b2718b277cf4db23545d1d698b8300be99ab"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec/summary/summary.json"
+sha256 = "31277347dc45f954b60e94bf7dcddd32a67708e9ae2aee3e8ab8c965016eaf4f"
+selection = "All declared conditions and trials"
+
+[[inputs]]
+path = "analyses/selection.json"
+sha256 = "d1d2f3070566b6f89c92d4f9d28ca384094e2d169cc56206ec1f7162280f872c"
+selection = "All declared conditions and trials"
+
+[[outputs]]
+path = "reports/cross-model-baselines/assets/closed-loop-baselines.png"
+sha256 = "f185b75ae37c31cf73f5024761b7f397282021d296c8b039048aa8fcc060a2a6"
+
+[[outputs]]
+path = "reports/cross-model-baselines/assets/dynamical-capacity.png"
+sha256 = "ab0b2037cbe4fca4d9a9f236c133f3517ea2103a8a640dc40cdd22493b491a89"
+
+[[outputs]]
+path = "reports/cross-model-baselines/assets/memory-capacity-curves.png"
+sha256 = "4d90e4fa538f2d5a40b250e145c77aae6063c044f242a22b970147afcb02deb4"
+
+[[outputs]]
+path = "reports/cross-model-baselines/assets/closed-loop-outcomes.csv"
+sha256 = "102317622e3c2b5e154de1da88532b92e8834070879661bc5e7f1455a6d28d05"
+
+[[outputs]]
+path = "reports/cross-model-baselines/assets/dynamical-outcomes.csv"
+sha256 = "17b578c3973e7b49c4e39709b39412e4ae3d80c80075c64dcb940522fcfc9eeb"
+
+[[outputs]]
+path = "reports/cross-model-baselines/assets/paired-contrasts.csv"
+sha256 = "d6ee802a45ee46a4354aaaf141546eadadb4937d4758d04687049d22253c0c44"
+
+[[outputs]]
+path = "analyses/results.json"
+sha256 = "b14c671662d1d99a1a616d29df1e3b92cf164fb1ef3b9657c31aea9acf2baac6"

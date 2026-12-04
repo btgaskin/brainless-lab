@@ -6,6 +6,7 @@ simulation, custom analysis, source archives or author-supplied templates.
 
 from __future__ import annotations
 
+import base64
 import csv
 import hashlib
 import html
@@ -15,6 +16,7 @@ import math
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import tomllib
 import zipfile
@@ -29,10 +31,23 @@ import tomli_w
 from .records import inspect_record
 
 PUBLICATION_LIMIT = 25 * 1024 * 1024
-RENDERER_VERSION = 2
+LOCAL_PUBLICATION_LIMIT = 5 * 1024 * 1024
+RENDERER_VERSION = 3
+LEGACY_RENDERER_VERSION = 2
 MAX_TEXT = 16 * 1024 * 1024
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _SHA = re.compile(r"^[a-f0-9]{64}$")
+_REPORT_TIERS = frozenset(("flagship", "background"))
+_EXTERNAL_STORAGES = frozenset(("github-release", "r2", "zenodo"))
+_FORBIDDEN_V2_BASENAMES = frozenset(
+    ("seeds.csv", "trials.csv", "package-source.zip", "uv.lock", "index.html")
+)
+_IMAGE_MIMES = {
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
 
 
 def _id(value: str) -> str:
@@ -129,6 +144,13 @@ class ViewSpec:
 
 
 @dataclass(frozen=True)
+class RelatedReport:
+    id: str
+    label: str
+    note: str = ""
+
+
+@dataclass(frozen=True)
 class ReportSpec:
     id: str
     title: str
@@ -141,6 +163,11 @@ class ReportSpec:
     selection: str
     reproductions: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
+    tier: str = "flagship"
+    display_order: int = 100
+    summary: str = ""
+    related_reports: tuple[RelatedReport, ...] = ()
+    further_work: str = ""
 
 
 def read_record_view(root: Path) -> RecordView:
@@ -258,9 +285,79 @@ def init_report(workspace: str | Path, identity: str, *, title: str | None = Non
     return draft
 
 
+def _validate_related_reports(entries: Any) -> tuple[RelatedReport, ...]:
+    if not isinstance(entries, list):
+        raise ValueError("related_reports must be a list of tables")
+    result = []
+    seen = set()
+    for item in entries:
+        if not isinstance(item, dict):
+            raise ValueError("each related_reports entry must be a table")
+        _strict(item, {"id", "label", "note"}, {"id", "label"})
+        identity = _id(item["id"])
+        if identity in seen:
+            raise ValueError("related_reports IDs must be unique")
+        seen.add(identity)
+        label = item["label"]
+        note = item.get("note", "")
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError("related_reports label must be nonempty text")
+        if not isinstance(note, str):
+            raise ValueError("related_reports note must be text")
+        result.append(RelatedReport(identity, label, note))
+    return tuple(result)
+
+
+def _validate_external_artefacts(entries: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(entries, dict):
+        raise ValueError("external_artefacts must be a mapping")
+    validated: dict[str, dict[str, Any]] = {}
+    for name, item in entries.items():
+        if not isinstance(name, str) or not name or "/" in name or "\\" in name or ":" in name:
+            raise ValueError("external artefact names must be portable filenames")
+        if not isinstance(item, dict):
+            raise ValueError("each external artefact entry must be a mapping")
+        _strict(
+            item,
+            {"bytes", "sha256", "url", "storage", "description"},
+            {"bytes", "sha256", "url", "storage", "description"},
+        )
+        size = item["bytes"]
+        if type(size) is not int or size <= 0:
+            raise ValueError("external artefact bytes must be a positive integer")
+        digest = item["sha256"]
+        if not isinstance(digest, str) or not _SHA.fullmatch(digest):
+            raise ValueError("external artefact sha256 must be 64 lowercase hex characters")
+        url = item["url"]
+        if not isinstance(url, str) or not url.startswith("https://") or len(url) <= 8:
+            raise ValueError("external artefact url must use https://")
+        storage = item["storage"]
+        if storage not in _EXTERNAL_STORAGES:
+            raise ValueError("external artefact storage must be github-release, r2 or zenodo")
+        description = item["description"]
+        if not isinstance(description, str):
+            raise ValueError("external artefact description must be text")
+        validated[name] = {
+            "bytes": size,
+            "sha256": digest,
+            "url": url,
+            "storage": storage,
+            "description": description,
+        }
+    return validated
+
+
+def _publication_asset_path(asset_ref: str) -> str:
+    relative = PurePosixPath(asset_ref)
+    if relative.parts and relative.parts[0] == "assets":
+        return relative.as_posix()
+    return (PurePosixPath("assets") / relative).as_posix()
+
+
 def read_report(draft: str | Path) -> ReportSpec:
     root = Path(draft)
     document = _load(_path(root, "report.toml"), toml=True)
+    meta_keys = {"tier", "display_order", "summary", "related_reports", "further_work"}
     _strict(
         document,
         {
@@ -277,6 +374,8 @@ def read_report(draft: str | Path) -> ReportSpec:
             "selection",
             "reproductions",
             "notes",
+            "report",
+            *meta_keys,
         },
         {"format", "format_version", "id", "title", "records"},
     )
@@ -286,6 +385,31 @@ def read_report(draft: str | Path) -> ReportSpec:
         or document["format_version"] != 1
     ):
         raise ValueError("unsupported report format")
+    section = document.get("report", {})
+    if not isinstance(section, dict):
+        raise ValueError("report metadata table must be a TOML table")
+    _strict(section, meta_keys, set())
+    if meta_keys.intersection(document).intersection(section):
+        raise ValueError(
+            "report metadata fields cannot be declared both top-level and under [report]"
+        )
+    merged_meta = dict(section)
+    for key in meta_keys:
+        if key in document:
+            merged_meta[key] = document[key]
+    tier = merged_meta.get("tier", "flagship")
+    if not isinstance(tier, str) or tier not in _REPORT_TIERS:
+        raise ValueError("report tier must be 'flagship' or 'background'")
+    display_order = merged_meta.get("display_order", 100)
+    if type(display_order) is not int or display_order < 0:
+        raise ValueError("report display_order must be a non-negative integer")
+    summary = merged_meta.get("summary", "")
+    further_work = merged_meta.get("further_work", "")
+    if not isinstance(summary, str):
+        raise ValueError("report summary must be text")
+    if not isinstance(further_work, str):
+        raise ValueError("report further_work must be text")
+    related_reports = _validate_related_reports(merged_meta.get("related_reports", []))
     for name in ("title", "description", "selection"):
         if not isinstance(document.get(name, ""), str):
             raise ValueError(f"report {name} must be text")
@@ -367,6 +491,11 @@ def read_report(draft: str | Path) -> ReportSpec:
         document.get("selection", ""),
         tuple(document.get("reproductions", [])),
         tuple(document.get("notes", [])),
+        tier=tier,
+        display_order=display_order,
+        summary=summary,
+        related_reports=related_reports,
+        further_work=further_work,
     )
 
 
@@ -604,20 +733,23 @@ def _view(
     view: ViewSpec,
     records: tuple[RecordView, ...],
     renderer_version: int = RENDERER_VERSION,
+    assets_out: dict[str, bytes] | None = None,
 ) -> str:
     if renderer_version == 1:
-        return _render_view(draft, view, records, renderer_version)
+        return _render_view(draft, view, records, renderer_version, assets_out)
     from .report_style import chart_style
 
     with chart_style():
-        return _render_view(draft, view, records, renderer_version)
+        return _render_view(draft, view, records, renderer_version, assets_out)
 
 
 def _render_view(
-    draft: Path, view: ViewSpec, records: tuple[RecordView, ...], renderer_version: int
+    draft: Path,
+    view: ViewSpec,
+    records: tuple[RecordView, ...],
+    renderer_version: int,
+    assets_out: dict[str, bytes] | None = None,
 ) -> str:
-    import base64
-
     chosen = [r for r in records if r.id in view.records]
     rows = [
         (r, s)
@@ -632,21 +764,43 @@ def _render_view(
         if mime == "csv":
             values = list(csv.reader(io.StringIO(data.decode())))
             content = _table(values[0], values[1:])
+            if renderer_version == 3 and assets_out is not None:
+                relpath = _publication_asset_path(view.asset)
+                if relpath in assets_out and assets_out[relpath] != data:
+                    raise ValueError(f"conflicting publication asset path: {relpath}")
+                assets_out[relpath] = data
         else:
-            encoded = base64.b64encode(data).decode()
             if renderer_version == 1:
+                encoded = base64.b64encode(data).decode()
                 content = (
                     f'<img loading="lazy" alt="{html.escape(view.alt, quote=True)}" '
                     f'src="data:{mime};base64,{encoded}">'
+                )
+            elif renderer_version == 2:
+                from PIL import Image
+
+                encoded = base64.b64encode(data).decode()
+                with Image.open(io.BytesIO(data)) as image:
+                    width, height = image.size
+                content = (
+                    f'<img loading="lazy" decoding="async" width="{width}" height="{height}" '
+                    f'alt="{html.escape(view.alt, quote=True)}" src="data:{mime};base64,{encoded}">'
                 )
             else:
                 from PIL import Image
 
                 with Image.open(io.BytesIO(data)) as image:
                     width, height = image.size
+                relpath = _publication_asset_path(view.asset)
+                if assets_out is not None:
+                    if relpath in assets_out and assets_out[relpath] != data:
+                        raise ValueError(f"conflicting publication asset path: {relpath}")
+                    assets_out[relpath] = data
+                alt_escaped = html.escape(view.alt, quote=True)
+                src_escaped = html.escape(relpath, quote=True)
                 content = (
                     f'<img loading="lazy" decoding="async" width="{width}" height="{height}" '
-                    f'alt="{html.escape(view.alt, quote=True)}" src="data:{mime};base64,{encoded}">'
+                    f'alt="{alt_escaped}" src="{src_escaped}">'
                 )
     elif view.kind == "outcome":
         content = _table(
@@ -730,7 +884,7 @@ def _render_view(
             axes.set_xlabel(view.axis)
         axes.set_ylabel(rows[0][1]["outcome"]["key"] if rows else "Outcome unavailable")
         axes.spines[["top", "right"]].set_visible(False)
-        if renderer_version == 2:
+        if renderer_version in (2, 3):
             from .report_style import style_axis
 
             style_axis(axes)
@@ -741,17 +895,34 @@ def _render_view(
             dpi=130,
             metadata={"Software": f"BrainlessLab reports v{renderer_version}"},
         )
+        png_bytes = buffer.getvalue()
         alt = html.escape(view.alt or view.kind + " plot", quote=True)
-        encoded = base64.b64encode(buffer.getvalue()).decode()
-        content = f'<img alt="{alt}" src="data:image/png;base64,{encoded}">'
-        if renderer_version == 2:
+        if renderer_version == 1:
+            encoded = base64.b64encode(png_bytes).decode()
+            content = f'<img alt="{alt}" src="data:image/png;base64,{encoded}">'
+        elif renderer_version == 2:
             from PIL import Image
 
-            with Image.open(io.BytesIO(buffer.getvalue())) as image:
+            encoded = base64.b64encode(png_bytes).decode()
+            with Image.open(io.BytesIO(png_bytes)) as image:
                 width, height = image.size
             content = (
                 f'<img loading="lazy" decoding="async" width="{width}" height="{height}" '
                 f'alt="{alt}" src="data:image/png;base64,{encoded}">'
+            )
+        else:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(png_bytes)) as image:
+                width, height = image.size
+            relpath = f"assets/view-{view.id}.png"
+            if assets_out is not None:
+                if relpath in assets_out and assets_out[relpath] != png_bytes:
+                    raise ValueError(f"conflicting publication asset path: {relpath}")
+                assets_out[relpath] = png_bytes
+            content = (
+                f'<img loading="lazy" decoding="async" width="{width}" height="{height}" '
+                f'alt="{alt}" src="{relpath}">'
             )
     caption = html.escape(" ".join(filter(None, (view.caption, view.attribution))))
     return f'<figure id="view-{view.id}">{content}<figcaption>{caption}</figcaption></figure>'
@@ -799,19 +970,21 @@ margin-top:2rem;padding-top:1rem}summary{cursor:pointer;font-weight:600}
 """
 
 
-def render_article(
+def render_article_with_assets(
     draft: Path,
     spec: ReportSpec,
     records: tuple[RecordView, ...],
     *,
     renderer_version: int = RENDERER_VERSION,
-) -> dict:
+    comparisons: tuple[dict, ...] | None = None,
+) -> tuple[dict, dict[str, bytes]]:
     from markdown_it import MarkdownIt
 
-    if type(renderer_version) is not int or renderer_version not in (1, 2):
+    if type(renderer_version) is not int or renderer_version not in (1, 2, 3):
         raise ValueError("unsupported renderer version")
     parser = MarkdownIt("js-default").enable("table")
     prose = (draft / "report.md").read_text()
+    assets_out: dict[str, bytes] = {}
     # Process view placeholders separately; author HTML remains disabled.
     parts = re.split(r"(\{\{view:[^}]+\}\})", prose)
     rendered = []
@@ -824,6 +997,7 @@ def render_article(
                     next(v for v in spec.views if v.id == match[1]),
                     records,
                     renderer_version,
+                    assets_out,
                 )
             )
         else:
@@ -852,7 +1026,8 @@ def render_article(
         + inventory
         + "</details>"
     )
-    comparisons = _reproductions(draft, spec, records)
+    if comparisons is None:
+        comparisons = _reproductions(draft, spec, records)
     if comparisons:
         body += "<details data-pagefind-ignore><summary>Reproduction comparisons</summary>"
         body += (
@@ -882,7 +1057,7 @@ def render_article(
             for t in r.resolved.get("request", {}).get("targets", ())
         }
     )
-    if renderer_version == 2:
+    if renderer_version in (2, 3):
         section = 0
 
         def heading(match):
@@ -891,7 +1066,7 @@ def render_article(
             return f'<h2 id="report-section-{section}">{match[1]}</h2>'
 
         body = re.sub(r"<h2>(.*?)</h2>", heading, body)
-    return dict(
+    article = dict(
         format="brainlesslab-article",
         format_version=1,
         renderer_version=renderer_version,
@@ -906,12 +1081,24 @@ def render_article(
         analysis_count=len({v.analysis for v in spec.views if v.analysis}),
         body_html=body,
     )
+    return article, assets_out
+
+
+def render_article(
+    draft: Path,
+    spec: ReportSpec,
+    records: tuple[RecordView, ...],
+    *,
+    renderer_version: int = RENDERER_VERSION,
+) -> dict:
+    article, _ = render_article_with_assets(draft, spec, records, renderer_version=renderer_version)
+    return article
 
 
 def _standalone(article: dict) -> bytes:
     from jinja2 import Environment
 
-    if article["renderer_version"] == 2:
+    if article["renderer_version"] in (2, 3):
         sections = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', article["body_html"])
         navigation = "".join(
             f'<li><a href="#{identity}">{title}</a></li>' for identity, title in sections
@@ -951,6 +1138,34 @@ def _standalone(article: dict) -> bytes:
     ).encode()
 
 
+def render_standalone_html(publication_dir: str | Path) -> str:
+    """Render a self-contained offline HTML document from a published v2 (or v1) directory."""
+    root = Path(publication_dir)
+    article = dict(_load(_path(root, "article.json")))
+    if article.get("format") != "brainlesslab-article" or not isinstance(
+        article.get("body_html"), str
+    ):
+        raise ValueError("publication lacks a valid article.json")
+
+    def _inline_asset(match: re.Match[str]) -> str:
+        relpath = html.unescape(match.group(1))
+        asset_path = _path(root, relpath)
+        suffix = asset_path.suffix.lower()
+        if suffix not in _IMAGE_MIMES:
+            raise ValueError(f"unsupported standalone HTML image asset: {relpath}")
+        if not asset_path.is_file():
+            raise ValueError(f"missing publication image asset: {relpath}")
+        encoded = base64.b64encode(asset_path.read_bytes()).decode("ascii")
+        return f'src="data:{_IMAGE_MIMES[suffix]};base64,{encoded}"'
+
+    article["body_html"] = re.sub(
+        r'src="(assets/[^"]+)"',
+        _inline_asset,
+        article["body_html"],
+    )
+    return _standalone(article).decode("utf-8")
+
+
 def _zip(path: Path, payload: dict[str, bytes]) -> None:
     inventory = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(payload.items())}
     with zipfile.ZipFile(path, "x", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -985,7 +1200,7 @@ def _core(
             if local.is_file()
             else files("brainlesslab").joinpath("_resources", name).read_bytes()
         )
-    payload["renderer/environment.json"] = _json_bytes(_report_environment())
+    payload["renderer/environment.json"] = _json_bytes(_report_environment(LEGACY_RENDERER_VERSION))
     with tempfile.TemporaryDirectory(prefix="report-renderer-") as temporary:
         renderer = Path(temporary)
         _source_bundle(renderer)
@@ -1141,14 +1356,14 @@ def replication_material_present(manifest: Mapping, retained: set[str]) -> bool:
     return required.issubset(retained)
 
 
-def _report_environment() -> dict:
+def _report_environment(renderer_version: int = RENDERER_VERSION) -> dict:
     import importlib.metadata
     import platform
 
     return dict(
         python=platform.python_version(),
         platform=platform.platform(),
-        renderer_version=RENDERER_VERSION,
+        renderer_version=renderer_version,
         dependencies={
             name: importlib.metadata.version(name)
             for name in ("matplotlib", "markdown-it-py", "jinja2")
@@ -1156,46 +1371,318 @@ def _report_environment() -> dict:
     )
 
 
-def build_report(draft: str | Path) -> Path:
+def _package_version() -> str:
+    from . import __version__
+
+    return __version__
+
+
+def _git_revision() -> str:
+    package_root = Path(__file__).resolve().parents[3]
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=package_root,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=5,
+        )
+        value = completed.stdout.strip()
+        if value:
+            return value
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return "unknown"
+
+
+def _uv_lock_sha256() -> str:
+    from importlib.resources import files
+
+    package_root = Path(__file__).resolve().parents[3]
+    local = package_root / "uv.lock"
+    if local.is_file() and not local.is_symlink():
+        return _sha(local)
+    resource = files("brainlesslab").joinpath("_resources", "uv.lock")
+    if resource.is_file():
+        return hashlib.sha256(resource.read_bytes()).hexdigest()
+    return "0" * 64
+
+
+def _spec_bundle_path(workspace_relpath: str, default_dir: str) -> str:
+    prefix = f"{default_dir}/"
+    if workspace_relpath.startswith(prefix):
+        return f"spec-bundle/{workspace_relpath}"
+    return f"spec-bundle/{prefix}{workspace_relpath}"
+
+
+def _build_v2_files(
+    draft: Path,
+    spec: ReportSpec,
+    records: tuple[RecordView, ...],
+    article: dict,
+    generated_assets: dict[str, bytes],
+    *,
+    revision: int,
+    external_artefacts: dict[str, dict[str, Any]],
+) -> tuple[dict[str, bytes], dict[str, Any]]:
+    import platform
+
+    workspace = _workspace(draft)
+    files: dict[str, bytes] = {
+        "article.json": _json_bytes(article),
+        "authoring/report.toml": (draft / "report.toml").read_bytes(),
+        "authoring/report.md": (draft / "report.md").read_bytes(),
+        "spec-bundle/workspace.toml": (workspace / "workspace.toml").read_bytes(),
+        "spec-bundle/workspace-readme.md": (
+            (workspace / "README.md").read_bytes() if (workspace / "README.md").is_file() else b""
+        ),
+    }
+    for relpath, data in generated_assets.items():
+        files[relpath] = data
+    for note in spec.notes:
+        files[_spec_bundle_path(note, "notes")] = _path(workspace, note).read_bytes()
+    plan_paths: list[str] = []
+    det_specified = bool(records)
+    for record in records:
+        prefix = f"spec-bundle/runs/{record.id}/"
+        artifacts = set(record.manifest["artifacts"])
+        plan_source = (
+            "submitted-plan.toml" if "submitted-plan.toml" in artifacts else "request.toml"
+        )
+        required_files = {plan_source, "resolved.toml", "summary/summary.json"}
+        if not required_files.issubset(artifacts):
+            det_specified = False
+            raise ValueError(
+                f"record {record.id} lacks required specification artefacts for v2 export"
+            )
+        files[prefix + "original-record.toml"] = (record.root / "record.toml").read_bytes()
+        files[prefix + "submitted-plan.toml"] = _path(record.root, plan_source).read_bytes()
+        files[prefix + "resolved.toml"] = _path(record.root, "resolved.toml").read_bytes()
+        files[prefix + "summary.json"] = _path(record.root, "summary/summary.json").read_bytes()
+        included_names = [plan_source, "resolved.toml", "summary/summary.json"]
+        if "calibration.json" in artifacts:
+            files[prefix + "calibration.json"] = _path(record.root, "calibration.json").read_bytes()
+            included_names.append("calibration.json")
+        included = {name: record.manifest["artifact_sha256"][name] for name in included_names}
+        omitted = {
+            name: digest
+            for name, digest in record.manifest["artifact_sha256"].items()
+            if name not in included
+        }
+        execution_path = record.root / "execution.json"
+        execution_doc = _load(execution_path) if execution_path.is_file() else {}
+        receipt = {
+            "format": "brainlesslab-published-run",
+            "format_version": 1,
+            "id": record.id,
+            "original_format": record.manifest["format_version"],
+            "original_manifest_sha256": _sha(record.root / "record.toml"),
+            "status": record.status,
+            "plan_source": plan_source,
+            "included": included,
+            "omitted": omitted,
+            "execution": execution_doc,
+            "summary_source": "summary/summary.json",
+            "retention_reason": (
+                "Publication v2 retains submitted plans, resolved configs, calibrations and "
+                "summaries; bulk seed and trial tables are reconstituted deterministically "
+                "or stored in an optional pinned external archive."
+            ),
+            "regeneration": (
+                "Run `brainlesslab report reconstitute` on this publication directory. "
+                "See spec-bundle/REPRODUCE.md."
+            ),
+        }
+        files[prefix + "receipt.json"] = _json_bytes(receipt)
+        plan_paths.append(prefix + "submitted-plan.toml")
+
+    analyses = _analyses(draft, spec)
+    analysis_paths: list[str] = []
+    for analysis in analyses:
+        apath = analysis["path"]
+        dest_receipt = _spec_bundle_path(apath, "analyses")
+        files[dest_receipt] = _path(workspace, apath).read_bytes()
+        analysis_paths.append(dest_receipt)
+        for entry in analysis["receipt"]["source"]:
+            if entry.get("retained", True):
+                spath = entry["path"]
+                files[_spec_bundle_path(spath, "analyses")] = _path(workspace, spath).read_bytes()
+
+    reconstitution_cmd = (
+        f"uv run brainlesslab report reconstitute research/reports/{spec.id}/v{revision} "
+        f"--output reconstituted-{spec.id}"
+    )
+    files["spec-bundle/REPRODUCE.md"] = (
+        f"# Deterministic reconstitution: {spec.title}\n\n"
+        "This v2 publication retains the submitted operation plans, resolved specifications, "
+        "calibrations, original record manifests, compact summaries, and analysis scripts.\n\n"
+        "## Reconstitute locally\n\n"
+        "```bash\n"
+        "uv sync --locked --extra reports\n"
+        f"{reconstitution_cmd}\n"
+        "```\n\n"
+        "Use `--verify-only` to check that every submitted plan parses and resolves cleanly "
+        "without running simulations.\n\n"
+        "## Boundaries\n\n"
+        "- A reconstitution run checks numerical reproducibility against pinned summaries; "
+        "it is not an additional independent sample.\n"
+        "- Cross-backend bit-exactness is not promised.\n"
+        "- Custom analysis commands under `spec-bundle/analyses/` run manually in a trusted "
+        "environment.\n"
+    ).encode()
+
+    reconstitution = {
+        "git_revision": _git_revision(),
+        "package_version": _package_version(),
+        "uv_lock_sha256": _uv_lock_sha256(),
+        "python_version": platform.python_version(),
+        "command": reconstitution_cmd,
+        "plans": plan_paths,
+        "analyses": analysis_paths,
+    }
+    ext_pinned = bool(external_artefacts)
+    has_analysis_inputs = any(a["receipt"]["inputs"] for a in analyses)
+    declared_inputs_retained = all(
+        all(e.get("retained", True) for e in a["receipt"]["inputs"]) for a in analyses
+    )
+    original_analysis_inputs_retained = (
+        True if not has_analysis_inputs else (declared_inputs_retained and ext_pinned)
+    )
+    capabilities = {
+        "report_readable": True,
+        "replication_material_present": det_specified,
+        "deterministic_reconstitution_specified": det_specified,
+        "original_analysis_inputs_retained": original_analysis_inputs_retained,
+        "external_archives_pinned": ext_pinned,
+        "simulation_rerun_specified": det_specified,
+        "reanalysis_verified": False,
+        "rerun_verified": False,
+    }
+    release = {
+        "format": "brainlesslab-publication",
+        "format_version": 2,
+        "renderer_version": 3,
+        "id": spec.id,
+        "revision": revision,
+        "workspace": workspace.name,
+        "title": spec.title,
+        "summary": spec.summary or spec.description,
+        "tier": spec.tier,
+        "display_order": spec.display_order,
+        "related_reports": [
+            {"id": item.id, "label": item.label, "note": item.note} for item in spec.related_reports
+        ],
+        "further_work": spec.further_work,
+        "capabilities": capabilities,
+        "selection": spec.selection,
+        "reconstitution": reconstitution,
+        "artefacts": {},
+        "external_artefacts": external_artefacts,
+    }
+    return files, release
+
+
+def _write_external_replication_archive(
+    draft: Path, spec: ReportSpec, records: tuple[RecordView, ...], destination_zip: Path
+) -> None:
+    """Write one deduplicated external replication archive containing bulk tables and inputs."""
+    workspace = _workspace(draft)
+    payload: dict[str, bytes] = {}
+    for record in records:
+        prefix = f"records/{record.id}/"
+        for name in record.manifest["artifacts"]:
+            key = prefix + name
+            if key not in payload:
+                payload[key] = _path(record.root, name).read_bytes()
+        payload[prefix + "record.toml"] = (record.root / "record.toml").read_bytes()
+        for marker in ("DONE", "FAILED"):
+            marker_path = record.root / marker
+            if marker_path.is_file():
+                payload[prefix + marker] = marker_path.read_bytes()
+    for analysis in _analyses(draft, spec):
+        for category in ("inputs", "outputs"):
+            for entry in analysis["receipt"][category]:
+                if entry.get("retained", True):
+                    key = entry["path"]
+                    if key not in payload:
+                        payload[key] = _path(workspace, key).read_bytes()
+    destination_zip.parent.mkdir(parents=True, exist_ok=True)
+    if destination_zip.exists() or destination_zip.is_symlink():
+        raise FileExistsError(f"external archive already exists: {destination_zip}")
+    _zip(destination_zip, payload)
+
+
+def build_report(draft: str | Path, *, layout: str = "v2") -> Path:
+    if layout not in ("v2", "v1"):
+        raise ValueError("report layout must be 'v2' or 'v1'")
     root = Path(draft)
     spec = read_report(root)
     records = _validate(root, spec)
-    article = render_article(root, spec, records)
     with tempfile.TemporaryDirectory(prefix="report-", dir=root) as temporary:
         build = Path(temporary)
-        (build / "index.html").write_bytes(_standalone(article))
-        (build / "article.json").write_bytes(_json_bytes(article))
-        payload, capabilities, analysis_inputs = _core(root, spec, records, article)
-        _zip(build / "core.zip", payload)
-        if analysis_inputs:
-            _zip(build / "analysis-data.zip", analysis_inputs)
-        for identity in spec.supplements:
-            record = next(r for r in records if r.id == identity)
-            original = {
-                name: _path(record.root, name).read_bytes() for name in record.manifest["artifacts"]
-            }
-            original["record.toml"] = (record.root / "record.toml").read_bytes()
-            for marker in ("DONE", "FAILED"):
-                if (record.root / marker).is_file():
-                    original[marker] = (record.root / marker).read_bytes()
-            _zip(
-                build / f"run-data-{identity}.zip", {"record/" + k: v for k, v in original.items()}
+        if layout == "v1":
+            article = render_article(root, spec, records, renderer_version=LEGACY_RENDERER_VERSION)
+            (build / "index.html").write_bytes(_standalone(article))
+            (build / "article.json").write_bytes(_json_bytes(article))
+            payload, capabilities, analysis_inputs = _core(root, spec, records, article)
+            _zip(build / "core.zip", payload)
+            if analysis_inputs:
+                _zip(build / "analysis-data.zip", analysis_inputs)
+            for identity in spec.supplements:
+                record = next(r for r in records if r.id == identity)
+                original = {
+                    name: _path(record.root, name).read_bytes()
+                    for name in record.manifest["artifacts"]
+                }
+                original["record.toml"] = (record.root / "record.toml").read_bytes()
+                for marker in ("DONE", "FAILED"):
+                    if (record.root / marker).is_file():
+                        original[marker] = (record.root / marker).read_bytes()
+                _zip(
+                    build / f"run-data-{identity}.zip",
+                    {"record/" + k: v for k, v in original.items()},
+                )
+            release = dict(
+                format="brainlesslab-publication",
+                format_version=1,
+                renderer_version=LEGACY_RENDERER_VERSION,
+                id=spec.id,
+                revision=0,
+                workspace=_workspace(root).name,
+                capabilities=capabilities,
+                selection=spec.selection,
+                artefacts={
+                    p.name: {"sha256": _sha(p), "bytes": p.stat().st_size}
+                    for p in sorted(build.iterdir())
+                },
             )
-        release = dict(
-            format="brainlesslab-publication",
-            format_version=1,
-            renderer_version=RENDERER_VERSION,
-            id=spec.id,
-            revision=0,
-            workspace=_workspace(root).name,
-            capabilities=capabilities,
-            selection=spec.selection,
-            artefacts={
-                p.name: {"sha256": _sha(p), "bytes": p.stat().st_size}
-                for p in sorted(build.iterdir())
-            },
-        )
-        (build / "release.json").write_bytes(_json_bytes(release))
+            (build / "release.json").write_bytes(_json_bytes(release))
+        else:
+            article, generated_assets = render_article_with_assets(
+                root, spec, records, renderer_version=RENDERER_VERSION
+            )
+            files, release = _build_v2_files(
+                root,
+                spec,
+                records,
+                article,
+                generated_assets,
+                revision=0,
+                external_artefacts={},
+            )
+            for relpath, data in sorted(files.items()):
+                target = _path(build, relpath)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            release["artefacts"] = {
+                p.relative_to(build).as_posix(): {"sha256": _sha(p), "bytes": p.stat().st_size}
+                for p in sorted(build.rglob("*"))
+                if p.is_file() and p.name != "release.json"
+            }
+            (build / "release.json").write_bytes(_json_bytes(release))
+            # Local preview HTML is generated on the fly for convenience in build/ only.
+            (build / "index.html").write_text(render_standalone_html(build), encoding="utf-8")
         destination = root / "build"
         if destination.is_symlink():
             raise ValueError("build directory cannot be a symlink")
@@ -1213,7 +1700,7 @@ def check_report(draft: str | Path) -> dict:
     try:
         spec = read_report(root)
         records = _validate(root, spec)
-        render_article(root, spec, records)
+        render_article(root, spec, records, renderer_version=RENDERER_VERSION)
         return dict(
             format="brainlesslab-report-check",
             format_version=1,
@@ -1229,23 +1716,112 @@ def check_report(draft: str | Path) -> dict:
         )
 
 
-def export_report(draft: str | Path, destination: str | Path, *, revision: int) -> Path:
-    if not isinstance(revision, int) or revision < 1:
+def export_report(
+    draft: str | Path,
+    destination: str | Path,
+    *,
+    revision: int,
+    layout: str = "v2",
+    external_dir: str | Path | None = None,
+    external_base_url: str | None = None,
+    external_storage: str = "github-release",
+) -> Path:
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
         raise ValueError("publication revision must be a positive integer")
+    if layout not in ("v2", "v1"):
+        raise ValueError("publication layout must be 'v2' or 'v1'")
+    if external_base_url is not None and external_dir is None:
+        raise ValueError("external_base_url requires external_dir")
+    if external_storage not in _EXTERNAL_STORAGES:
+        raise ValueError("external_storage must be github-release, r2 or zenodo")
     target = Path(destination)
     if target.exists() or target.is_symlink():
         raise FileExistsError("published revisions cannot be overwritten")
-    source = build_report(draft)
-    with tempfile.TemporaryDirectory(prefix="publication-") as temporary:
-        staging = Path(temporary)
-        for path in source.iterdir():
-            shutil.copyfile(path, staging / path.name)
-        authoring = staging / "authoring"
-        authoring.mkdir()
-        for name in ("report.toml", "report.md"):
-            shutil.copyfile(Path(draft) / name, authoring / name)
-        release = _load(staging / "release.json")
-        release["revision"] = revision
+    if layout == "v1":
+        if external_dir is not None or external_base_url is not None:
+            raise ValueError("external archives are supported only for v2 publications")
+        source = build_report(draft, layout="v1")
+        with tempfile.TemporaryDirectory(prefix="publication-") as temporary:
+            staging = Path(temporary)
+            for path in source.iterdir():
+                shutil.copyfile(path, staging / path.name)
+            authoring = staging / "authoring"
+            authoring.mkdir()
+            for name in ("report.toml", "report.md"):
+                shutil.copyfile(Path(draft) / name, authoring / name)
+            release = _load(staging / "release.json")
+            release["revision"] = revision
+            release["artefacts"] = {
+                p.relative_to(staging).as_posix(): {"sha256": _sha(p), "bytes": p.stat().st_size}
+                for p in sorted(staging.rglob("*"))
+                if p.is_file() and p.name != "release.json"
+            }
+            (staging / "release.json").write_bytes(_json_bytes(release))
+            sizes = {
+                p.relative_to(staging).as_posix(): p.stat().st_size
+                for p in staging.rglob("*")
+                if p.is_file()
+            }
+            if sum(sizes.values()) > PUBLICATION_LIMIT:
+                breakdown = json.dumps(sizes, sort_keys=True)
+                total = sum(sizes.values())
+                raise ValueError(
+                    f"report revision exceeds 25 MiB; total={total}; files={breakdown}"
+                )
+            check_publication(staging)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            temporary_target = Path(tempfile.mkdtemp(prefix=".publication-", dir=target.parent))
+            try:
+                shutil.copytree(staging, temporary_target, dirs_exist_ok=True)
+                os.rename(temporary_target, target)
+            finally:
+                if temporary_target.exists():
+                    shutil.rmtree(temporary_target)
+        return target
+
+    root = Path(draft)
+    spec = read_report(root)
+    records = _validate(root, spec)
+    article, generated_assets = render_article_with_assets(
+        root, spec, records, renderer_version=RENDERER_VERSION
+    )
+    external_artefacts: dict[str, dict[str, Any]] = {}
+    external_archive_path: Path | None = None
+    with tempfile.TemporaryDirectory(prefix="publication-v2-") as temporary:
+        staging = Path(temporary) / "staging"
+        staging.mkdir()
+        if external_dir is not None:
+            ext_root = Path(external_dir)
+            archive_name = f"{spec.id}-v{revision}-replication-data.zip"
+            temp_zip = Path(temporary) / archive_name
+            _write_external_replication_archive(root, spec, records, temp_zip)
+            if external_base_url is not None:
+                if not external_base_url.startswith("https://"):
+                    raise ValueError("external_base_url must start with https://")
+                external_artefacts["replication-data.zip"] = {
+                    "bytes": temp_zip.stat().st_size,
+                    "sha256": _sha(temp_zip),
+                    "url": external_base_url.rstrip("/") + "/" + archive_name,
+                    "storage": external_storage,
+                    "description": (
+                        f"Deduplicated run tables, seeds and analysis inputs for "
+                        f"{spec.id} v{revision}."
+                    ),
+                }
+            external_archive_path = ext_root / archive_name
+        files, release = _build_v2_files(
+            root,
+            spec,
+            records,
+            article,
+            generated_assets,
+            revision=revision,
+            external_artefacts=external_artefacts,
+        )
+        for relpath, data in sorted(files.items()):
+            dest = _path(staging, relpath)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
         release["artefacts"] = {
             p.relative_to(staging).as_posix(): {"sha256": _sha(p), "bytes": p.stat().st_size}
             for p in sorted(staging.rglob("*"))
@@ -1257,12 +1833,18 @@ def export_report(draft: str | Path, destination: str | Path, *, revision: int) 
             for p in staging.rglob("*")
             if p.is_file()
         }
-        if sum(sizes.values()) > PUBLICATION_LIMIT:
+        if sum(sizes.values()) > LOCAL_PUBLICATION_LIMIT:
             breakdown = json.dumps(sizes, sort_keys=True)
             raise ValueError(
-                f"report revision exceeds 25 MiB; total={sum(sizes.values())}; files={breakdown}"
+                f"report revision exceeds 5 MiB local v2 limit; "
+                f"total={sum(sizes.values())}; files={breakdown}"
             )
         check_publication(staging)
+        if external_archive_path is not None:
+            external_archive_path.parent.mkdir(parents=True, exist_ok=True)
+            if external_archive_path.exists() or external_archive_path.is_symlink():
+                raise FileExistsError(f"external archive already exists: {external_archive_path}")
+            shutil.copyfile(Path(temporary) / external_archive_path.name, external_archive_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary_target = Path(tempfile.mkdtemp(prefix=".publication-", dir=target.parent))
         try:
@@ -1274,9 +1856,7 @@ def export_report(draft: str | Path, destination: str | Path, *, revision: int) 
     return target
 
 
-def check_publication(root: str | Path) -> dict:
-    directory = Path(root)
-    release = _load(_path(directory, "release.json"))
+def _check_publication_v1(directory: Path, release: dict) -> None:
     _strict(
         release,
         {
@@ -1316,11 +1896,9 @@ def check_publication(root: str | Path) -> dict:
         or any(type(v) is not bool for v in release["capabilities"].values())
     ):
         raise ValueError("publication capabilities must use the declared boolean fields")
-    if (
-        release.get("format") != "brainlesslab-publication"
-        or release.get("format_version") != 1
-        or type(release.get("renderer_version")) is not int
-        or release.get("renderer_version") not in (1, 2)
+    if type(release.get("renderer_version")) is not int or release.get("renderer_version") not in (
+        1,
+        2,
     ):
         raise ValueError("unsupported publication or renderer version")
     _id(release["id"])
@@ -1352,9 +1930,133 @@ def check_publication(root: str | Path) -> dict:
                 for member, digest in inventory.items():
                     if hashlib.sha256(archive.read(member)).hexdigest() != digest:
                         raise ValueError("archive payload changed")
-    from .publications import verify_article
+
+
+def _check_publication_v2(directory: Path, release: dict) -> None:
+    fields = {
+        "format",
+        "format_version",
+        "renderer_version",
+        "id",
+        "revision",
+        "workspace",
+        "title",
+        "summary",
+        "tier",
+        "display_order",
+        "related_reports",
+        "further_work",
+        "capabilities",
+        "selection",
+        "reconstitution",
+        "artefacts",
+        "external_artefacts",
+    }
+    _strict(release, fields, fields)
+    if type(release.get("renderer_version")) is not int or release.get("renderer_version") != 3:
+        raise ValueError("unsupported publication or renderer version")
+    _id(release["id"])
+    if type(release["revision"]) is not int or release["revision"] < 1:
+        raise ValueError("publication revision must be a positive integer")
+    for key in ("workspace", "title", "summary", "further_work", "selection"):
+        if not isinstance(release[key], str):
+            raise ValueError(f"publication {key} must be text")
+    if not release["title"].strip():
+        raise ValueError("publication title cannot be empty")
+    if release["tier"] not in _REPORT_TIERS:
+        raise ValueError("publication tier must be 'flagship' or 'background'")
+    if type(release["display_order"]) is not int or release["display_order"] < 0:
+        raise ValueError("publication display_order must be a non-negative integer")
+    _validate_related_reports(release["related_reports"])
+    capability_fields = {
+        "report_readable",
+        "replication_material_present",
+        "deterministic_reconstitution_specified",
+        "original_analysis_inputs_retained",
+        "external_archives_pinned",
+        "simulation_rerun_specified",
+        "reanalysis_verified",
+        "rerun_verified",
+    }
+    if (
+        not isinstance(release["capabilities"], dict)
+        or set(release["capabilities"]) != capability_fields
+        or any(type(v) is not bool for v in release["capabilities"].values())
+    ):
+        raise ValueError("publication capabilities must use the declared boolean fields")
+    reconstitution = release["reconstitution"]
+    reconstitution_fields = {
+        "git_revision",
+        "package_version",
+        "uv_lock_sha256",
+        "python_version",
+        "command",
+        "plans",
+        "analyses",
+    }
+    if not isinstance(reconstitution, dict):
+        raise ValueError("publication reconstitution must be a mapping")
+    _strict(reconstitution, reconstitution_fields, reconstitution_fields)
+    for key in ("git_revision", "package_version", "uv_lock_sha256", "python_version", "command"):
+        if not isinstance(reconstitution[key], str) or not reconstitution[key].strip():
+            raise ValueError(f"reconstitution {key} must be nonempty text")
+    if not _SHA.fullmatch(reconstitution["uv_lock_sha256"]):
+        raise ValueError("reconstitution uv_lock_sha256 must be 64 lowercase hex characters")
+    for key in ("plans", "analyses"):
+        items = reconstitution[key]
+        if (
+            not isinstance(items, list)
+            or any(not isinstance(item, str) or not item for item in items)
+            or len(items) != len(set(items))
+        ):
+            raise ValueError(f"reconstitution {key} must be a unique list of paths")
+    _validate_external_artefacts(release["external_artefacts"])
+    if not isinstance(release["artefacts"], dict):
+        raise ValueError("publication artefacts must be a mapping")
+    actual = {p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()}
+    if any(p.is_symlink() for p in directory.rglob("*")) or actual != set(release["artefacts"]) | {
+        "release.json"
+    }:
+        raise ValueError("publication inventory mismatch")
+    total_bytes = sum(p.stat().st_size for p in directory.rglob("*") if p.is_file())
+    if total_bytes > LOCAL_PUBLICATION_LIMIT:
+        raise ValueError("v2 publication exceeds 5 MiB local limit")
+    for name, item in release["artefacts"].items():
+        path = _path(directory, name)
+        if path.suffix.lower() == ".zip":
+            raise ValueError(f"zip archives are forbidden in local v2 artefacts: {name}")
+        if path.name in _FORBIDDEN_V2_BASENAMES:
+            raise ValueError(f"forbidden bulk or duplicate file in local v2 artefacts: {name}")
+        if not isinstance(item, dict) or set(item) != {"bytes", "sha256"}:
+            raise ValueError(f"invalid artefact inventory entry: {name}")
+        if _sha(path) != item["sha256"] or path.stat().st_size != item["bytes"]:
+            raise ValueError(f"publication artefact changed: {name}")
+    for key in ("plans", "analyses"):
+        for relpath in reconstitution[key]:
+            if relpath not in release["artefacts"]:
+                raise ValueError(f"reconstitution {key} path missing from artefacts: {relpath}")
+
+
+def check_publication(root: str | Path, *, verify_external: bool = False) -> dict:
+    directory = Path(root)
+    release = _load(_path(directory, "release.json"))
+    if (
+        release.get("format") != "brainlesslab-publication"
+        or type(release.get("format_version")) is not int
+    ):
+        raise ValueError("unsupported publication or renderer version")
+    version = release["format_version"]
+    if version == 1:
+        _check_publication_v1(directory, release)
+    elif version == 2:
+        _check_publication_v2(directory, release)
+    else:
+        raise ValueError("unsupported publication or renderer version")
+    from .publications import verify_article, verify_external_artefacts
 
     verify_article(directory, release)
+    if verify_external and version == 2 and release["external_artefacts"]:
+        verify_external_artefacts(release["external_artefacts"])
     return dict(
         format="brainlesslab-publication-check",
         format_version=1,
@@ -1362,3 +2064,306 @@ def check_publication(root: str | Path) -> dict:
         id=release["id"],
         revision=release["revision"],
     )
+
+
+def _close_optional(left: Any, right: Any, *, atol: float, rtol: float) -> bool:
+    if left is None and right is None:
+        return True
+    if left is None or right is None:
+        return False
+    return math.isclose(float(left), float(right), rel_tol=rtol, abs_tol=atol)
+
+
+def _compare_summary_documents(
+    pinned: Mapping[str, Any],
+    rebuilt: Mapping[str, Any],
+    *,
+    atol: float,
+    rtol: float,
+    compare_normalised: bool = True,
+) -> list[dict[str, str]]:
+    discrepancies: list[dict[str, str]] = []
+    pinned_rows = {row["target_id"]: row for row in pinned.get("summaries", [])}
+    rebuilt_rows = {row["target_id"]: row for row in rebuilt.get("summaries", [])}
+    if set(pinned_rows) != set(rebuilt_rows):
+        discrepancies.append(
+            {
+                "field": "summaries.target_ids",
+                "pinned": ",".join(sorted(pinned_rows)),
+                "reconstituted": ",".join(sorted(rebuilt_rows)),
+                "reason": "target ID sets differ",
+            }
+        )
+        return discrepancies
+    for target_id in sorted(pinned_rows):
+        left, right = pinned_rows[target_id], rebuilt_rows[target_id]
+        for field in (
+            "task",
+            "independent_unit",
+            "completed_trials",
+            "failed_trials",
+            "independent_blocks",
+        ):
+            if left.get(field) != right.get(field):
+                discrepancies.append(
+                    {
+                        "field": f"{target_id}.{field}",
+                        "pinned": str(left.get(field)),
+                        "reconstituted": str(right.get(field)),
+                        "reason": "exact field mismatch",
+                    }
+                )
+        left_out, right_out = left["outcome"], right["outcome"]
+        for field in ("key", "scoring_window"):
+            if left_out.get(field) != right_out.get(field):
+                discrepancies.append(
+                    {
+                        "field": f"{target_id}.outcome.{field}",
+                        "pinned": str(left_out.get(field)),
+                        "reconstituted": str(right_out.get(field)),
+                        "reason": "outcome metadata mismatch",
+                    }
+                )
+        if not _close_optional(left_out.get("raw"), right_out.get("raw"), atol=atol, rtol=rtol):
+            discrepancies.append(
+                {
+                    "field": f"{target_id}.outcome.raw",
+                    "pinned": str(left_out.get("raw")),
+                    "reconstituted": str(right_out.get("raw")),
+                    "reason": f"raw outcome outside tolerance (atol={atol}, rtol={rtol})",
+                }
+            )
+        if compare_normalised:
+            if left_out.get("calibration_status") != right_out.get("calibration_status"):
+                discrepancies.append(
+                    {
+                        "field": f"{target_id}.outcome.calibration_status",
+                        "pinned": str(left_out.get("calibration_status")),
+                        "reconstituted": str(right_out.get("calibration_status")),
+                        "reason": "calibration status mismatch",
+                    }
+                )
+            if not _close_optional(
+                left_out.get("normalised"), right_out.get("normalised"), atol=atol, rtol=rtol
+            ):
+                discrepancies.append(
+                    {
+                        "field": f"{target_id}.outcome.normalised",
+                        "pinned": str(left_out.get("normalised")),
+                        "reconstituted": str(right_out.get("normalised")),
+                        "reason": (
+                            f"normalised outcome outside tolerance (atol={atol}, rtol={rtol})"
+                        ),
+                    }
+                )
+        for interval_key in (
+            ("raw_interval", "normalised_interval") if compare_normalised else ("raw_interval",)
+        ):
+            l_int, r_int = left.get(interval_key), right.get(interval_key)
+            if (l_int is None) != (r_int is None):
+                discrepancies.append(
+                    {
+                        "field": f"{target_id}.{interval_key}",
+                        "pinned": str(l_int),
+                        "reconstituted": str(r_int),
+                        "reason": "interval availability mismatch",
+                    }
+                )
+            elif l_int is not None and r_int is not None:
+                if len(l_int) != len(r_int) or any(
+                    not _close_optional(a, b, atol=atol, rtol=rtol)
+                    for a, b in zip(l_int, r_int, strict=True)
+                ):
+                    discrepancies.append(
+                        {
+                            "field": f"{target_id}.{interval_key}",
+                            "pinned": str(l_int),
+                            "reconstituted": str(r_int),
+                            "reason": f"interval outside tolerance (atol={atol}, rtol={rtol})",
+                        }
+                    )
+    return discrepancies
+
+
+def reconstitute_report(
+    publication_dir: str | Path,
+    destination: str | Path,
+    *,
+    verify_only: bool = False,
+    run_analyses: bool = True,
+    backend: str | None = None,
+    atol: float | None = None,
+    rtol: float | None = None,
+) -> dict:
+    """Re-execute declared plans from a v2 publication and compare against pinned summaries."""
+    from .evaluation import execute
+    from .plans import read_plan, resolve
+    from .records import read_calibration, write_record
+    from .specs import ExecutionSpec
+
+    pub_dir = Path(publication_dir)
+    check_publication(pub_dir)
+    release = _load(_path(pub_dir, "release.json"))
+    if release["format_version"] != 2:
+        raise ValueError("reconstitute_report requires a format_version = 2 publication")
+
+    dest = Path(destination)
+    if dest.is_symlink():
+        raise ValueError("reconstitution destination cannot be a symlink")
+    dest.mkdir(parents=True, exist_ok=True)
+
+    reconstitution = release["reconstitution"]
+    resolved_runs: list[tuple[str, str, Path, Any]] = []
+    for plan_rel in reconstitution["plans"]:
+        plan_path = _path(pub_dir, plan_rel)
+        parts = PurePosixPath(plan_rel).parts
+        if len(parts) != 4 or parts[0] != "spec-bundle" or parts[1] != "runs":
+            raise ValueError(f"unexpected reconstitution plan path: {plan_rel}")
+        run_id = parts[2]
+        plan = read_plan(plan_path)
+        resolved = resolve(plan)
+        resolved_runs.append((run_id, plan_rel, plan_path, resolved))
+
+    if verify_only:
+        receipt = {
+            "format": "brainlesslab-reconstitution-receipt",
+            "format_version": 1,
+            "publication_id": release["id"],
+            "revision": release["revision"],
+            "mode": "verify_only",
+            "all_matched": True,
+            "runs": [
+                {
+                    "id": run_id,
+                    "plan": plan_rel,
+                    "status": "resolved",
+                    "resolved_targets": len(resolved.targets),
+                    "matches": True,
+                    "discrepancies": [],
+                }
+                for run_id, plan_rel, _, resolved in resolved_runs
+            ],
+            "analyses": [
+                {"path": apath, "status": "verified_only"} for apath in reconstitution["analyses"]
+            ],
+        }
+        (dest / "reconstitution-receipt.json").write_bytes(_json_bytes(receipt))
+        return receipt
+
+    records_root = dest / "records"
+    records_root.mkdir(parents=True, exist_ok=True)
+    run_reports: list[dict[str, Any]] = []
+    all_matched = True
+
+    exec_allowed = {
+        "backend",
+        "batch_size",
+        "memory_budget_bytes",
+        "reserve_fraction",
+        "recording",
+        "recording_budget_bytes",
+        "cpu_threads",
+        "cache",
+        "noise_tile_frames",
+    }
+
+    for run_id, plan_rel, _, resolved in resolved_runs:
+        run_bundle = _path(pub_dir, f"spec-bundle/runs/{run_id}")
+        pinned_receipt = _load(run_bundle / "receipt.json")
+        pinned_summary = _load(run_bundle / "summary.json")
+        exec_kwargs = {
+            k: v for k, v in pinned_receipt.get("execution", {}).items() if k in exec_allowed
+        }
+        if backend is not None:
+            exec_kwargs["backend"] = backend
+        execution = ExecutionSpec(**exec_kwargs)
+
+        cal_path = run_bundle / "calibration.json"
+        calibrations = read_calibration(cal_path) if cal_path.is_file() else ()
+        calibration_reused = bool(calibrations)
+        try:
+            result = execute(resolved, execution, calibrations=calibrations)
+        except ValueError as error:
+            if calibrations and "calibration signature mismatch" in str(error):
+                calibration_reused = False
+                result = execute(resolved, execution)
+            else:
+                raise
+
+        record_dir = records_root / run_id
+        if record_dir.exists():
+            raise FileExistsError(f"reconstitution record directory already exists: {record_dir}")
+        write_record(result, record_dir)
+        rebuilt_summary = _load(record_dir / "summary/summary.json")
+
+        dtype = resolved.request.numerics.dtype
+        default_tol = 1e-12 if dtype == "float64" else 1e-5
+        eff_atol = default_tol if atol is None else atol
+        eff_rtol = default_tol if rtol is None else rtol
+        compare_norm = calibration_reused or not cal_path.is_file()
+        discrepancies = _compare_summary_documents(
+            pinned_summary,
+            rebuilt_summary,
+            atol=eff_atol,
+            rtol=eff_rtol,
+            compare_normalised=compare_norm,
+        )
+        matched = not discrepancies
+        all_matched &= matched
+        run_reports.append(
+            {
+                "id": run_id,
+                "plan": plan_rel,
+                "record_path": record_dir.relative_to(dest).as_posix(),
+                "dtype": dtype,
+                "atol": eff_atol,
+                "rtol": eff_rtol,
+                "calibration_reused": calibration_reused,
+                "matches": matched,
+                "discrepancies": discrepancies,
+            }
+        )
+
+    staged_analyses: list[dict[str, Any]] = []
+    if run_analyses:
+        analyses_dir = dest / "analyses"
+        for apath in reconstitution["analyses"]:
+            src_receipt = _path(pub_dir, apath)
+            receipt_doc = _load(src_receipt, toml=True)
+            rel_after_bundle = apath.removeprefix("spec-bundle/")
+            target_receipt = _path(dest, rel_after_bundle)
+            target_receipt.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src_receipt, target_receipt)
+            for entry in receipt_doc.get("source", []):
+                if entry.get("retained", True):
+                    src_rel = _spec_bundle_path(entry["path"], "analyses")
+                    src_file = _path(pub_dir, src_rel)
+                    dst_file = _path(dest, entry["path"])
+                    dst_file.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src_file, dst_file)
+            staged_analyses.append(
+                {
+                    "id": receipt_doc["id"],
+                    "path": rel_after_bundle,
+                    "command": receipt_doc["command"],
+                    "status": "staged_for_manual_execution",
+                }
+            )
+        if staged_analyses:
+            analyses_dir.mkdir(parents=True, exist_ok=True)
+    else:
+        for apath in reconstitution["analyses"]:
+            staged_analyses.append({"path": apath, "status": "skipped"})
+
+    receipt = {
+        "format": "brainlesslab-reconstitution-receipt",
+        "format_version": 1,
+        "publication_id": release["id"],
+        "revision": release["revision"],
+        "mode": "execute",
+        "all_matched": all_matched,
+        "runs": run_reports,
+        "analyses": staged_analyses,
+    }
+    (dest / "reconstitution-receipt.json").write_bytes(_json_bytes(receipt))
+    return receipt

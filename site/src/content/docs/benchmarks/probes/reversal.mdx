@@ -1,57 +1,92 @@
 ---
 title: Reversal adaptation
-description: Measure responses after a hidden cue-to-action mapping changes within a session.
+description: Measure responses after one or more hidden cue-to-action mapping changes within a session.
 ---
 
 ## What changes during a trial?
 
-`reversal_adaptation` runs 96 rounds by default. Each round has eight cue ticks,
-eight response ticks and eight feedback ticks. One neural frame is one world tick,
-so the default full-session horizon is 2,304.
+`reversal_adaptation` runs 96 rounds by default. Each round has `cue_ticks` (default 8),
+optional `delay_ticks` (default 0), `response_ticks` (default 8) and `feedback_ticks`
+(default 8). One neural frame is one world tick, so the default full-session horizon is
+2,304.
 
-The initial binary cue-to-action mapping is random. It flips at a randomly selected
-round from 32 through 64 inclusive. The correct mapping is never supplied directly
+The initial binary cue-to-action mapping is random. It flips `num_reversals` times
+(from 1 to 4; default 1) at randomly sampled rounds within `reversal_range` (default
+`[32, 64]`), spaced so that each reversal leaves a disjoint `scored_post_rounds`
+scoring window (default 16; minimum 4). The correct mapping is never supplied directly
 to the controller.
 
 Eight receptors carry cue-left, cue-right, go, feedback-phase, chosen-left,
 chosen-right, correct and incorrect. Feedback describes the controller's actual
-preceding choice. The cue remains visible through response; two effectors choose
-an action, with ties selecting left.
+preceding choice. When `delay_ticks == 0`, the cue remains visible through response;
+when `delay_ticks > 0`, the cue turns off during the delay gap before go. Two effectors
+choose an action, with ties selecting left.
+
+On visible-feedback sessions, `task.modulator` emits `+1.0` after a correct round and
+`-1.0` after an incorrect round at the end of the response window (`0.0` when
+`feedback_mode="hidden"` or on other ticks), mirroring channels 6 and 7 for modulated
+models such as [R-STDP](/benchmarks/models/rstdp/).
 
 ```python
 from brainlesslab import TaskSpec
 from brainlesslab.tasks import definition, resolve
 
-task = TaskSpec("reversal_adaptation",
-                options={"rounds": 96, "reversal_range": [32, 64]})
+task = TaskSpec(
+    "reversal_adaptation",
+    options={
+        "rounds": 128,
+        "num_reversals": 3,
+        "scored_post_rounds": 16,
+        "delay_ticks": 0,
+        "reversal_range": [24, 96],
+    },
+)
 print(resolve(task))
 print(definition(task))
 ```
 
-Expect eight inputs, two effectors and horizon 2,304.
-The reversal range must leave 16 scored rounds; at least 48 total rounds are required.
+Expect eight inputs, two effectors and horizon 3,072. At least 48 total rounds are
+required, and `reversal_range` must accommodate `num_reversals` disjoint
+`scored_post_rounds` windows inside `rounds`.
+
+## Preset difficulty cells
+
+The capacity-probe preset library defines nine `reversal_adaptation` cells spanning
+single, double and triple reversals, short feedback, delay gaps and a faster scoring
+window:
+
+| Preset suffix | Reversals | Rounds | `delay_ticks` | `feedback_ticks` | `scored_post_rounds` | `reversal_range` |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `single_reversal` | 1 | 96 | 0 | 8 | 16 | `(32, 64)` |
+| `single_reversal_short_feedback` | 1 | 96 | 0 | 2 | 16 | `(32, 64)` |
+| `single_reversal_delay_8` | 1 | 96 | 8 | 8 | 16 | `(32, 64)` |
+| `single_reversal_delay_16` | 1 | 96 | 16 | 8 | 16 | `(32, 64)` |
+| `double_reversal` | 2 | 96 | 0 | 8 | 16 | `(24, 72)` |
+| `double_reversal_short_feedback` | 2 | 96 | 0 | 2 | 16 | `(24, 72)` |
+| `double_reversal_delay_8` | 2 | 96 | 8 | 8 | 16 | `(24, 72)` |
+| `triple_reversal` | 3 | 128 | 0 | 8 | 16 | `(24, 96)` |
+| `triple_reversal_fast_window` | 3 | 96 | 0 | 4 | 8 | `(20, 76)` |
 
 ## Keep adaptation within the session
 
 There is no neural reset between rounds. Full reset occurs between independent
-sessions. `feedback_mode="hidden"` removes feedback observations while retaining
-the world choices and reversal schedule.
+sessions. `feedback_mode="hidden"` removes feedback observations and zeroes
+`task.modulator` while retaining the world choices and reversal schedule.
 
-With visible feedback, the observation-based oracle infers the mapping, then updates after
-a reversal error. Its expected scored result is 15/16 because the first reversed
-round is unpredictable from previous observations.
-A fixed-mapping reference does not adapt from feedback. Neither this reference
-nor the upper bound 1 is a claim about reservoir performance.
+With visible feedback, the observation-based oracle infers the mapping, then updates
+after each reversal error. Its expected scored result on a single reversal with
+`scored_post_rounds=16` is 15/16 because each first reversed round is unpredictable from
+previous observations. A fixed-mapping reference does not adapt from feedback. Neither
+this reference nor the upper bound 1 is a claim about reservoir performance.
 
 ## Read the primary window
 
-`adaptation_accuracy` scores the first 16 rounds starting at reversal, including
-the first reversed round. It does not average all 96 rounds.
-Analytic binary chance is 0.5; the adjusted score is signed. Warm-up is zero.
+`adaptation_accuracy` scores the `scored_post_rounds` rounds starting at each reversal
+round (including the first reversed round of each reversal) and averages across all
+scored post-reversal rounds. It does not average all rounds in the session. Analytic
+binary chance is 0.5; the adjusted score is signed. Warm-up is zero.
 
-The current result does not expose historical pre-reversal accuracy or recovery-round
-metrics as separate primary outcomes. The offline single-episode decoder excludes
-this task because feedback depends on actions and a session contains multiple rounds.
-
-Use [paired interventions](/tutorials/compare-conditions/) for a mechanism question,
-and treat sessions or fixed-wiring blocks as the independent units.
+The offline single-episode decoder excludes this task because feedback depends on
+actions and a session contains multiple rounds. Use
+[paired interventions](/tutorials/compare-conditions/) for a mechanism question, and
+treat sessions or fixed-wiring blocks as the independent units.

@@ -1,0 +1,690 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "tracking-interventions"
+operation = "sweep"
+question = "When a task or network changes mid-trial through hidden rule reversals, timed weight freezing or structural node lesions, when does unsupervised local homeostasis help and when does three-factor reward modulation make a difference?"
+version = "1"
+evidence = "planned"
+diagnostic = false
+
+[[targets]]
+id = "falandays-s0.3-adapting"
+label = "Falandays s0.3, always adapting"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s0.3-construction"
+mechanism_key = "tracking-falandays-s0.3-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s0.3-freeze-t1"
+label = "Falandays s0.3, weights frozen at tick 1"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s0.3-construction"
+mechanism_key = "tracking-falandays-s0.3-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s0.3-freeze-t500"
+label = "Falandays s0.3, weights frozen at tick 500"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s0.3-construction"
+mechanism_key = "tracking-falandays-s0.3-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 500, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s0.3-lesion-t1000"
+label = "Falandays s0.3, 25% node lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s0.3-construction"
+mechanism_key = "tracking-falandays-s0.3-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s0.3-freeze-t1-lesion-t1000"
+label = "Falandays s0.3, weights frozen at tick 1 + 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s0.3-construction"
+mechanism_key = "tracking-falandays-s0.3-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s1.0-adapting"
+label = "Falandays s1.0, always adapting"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s1.0-construction"
+mechanism_key = "tracking-falandays-s1.0-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s1.0-freeze-t1"
+label = "Falandays s1.0, weights frozen at tick 1"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s1.0-construction"
+mechanism_key = "tracking-falandays-s1.0-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s1.0-freeze-t500"
+label = "Falandays s1.0, weights frozen at tick 500"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s1.0-construction"
+mechanism_key = "tracking-falandays-s1.0-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 500, verb = "freeze_weights" },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s1.0-lesion-t1000"
+label = "Falandays s1.0, 25% node lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s1.0-construction"
+mechanism_key = "tracking-falandays-s1.0-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "falandays-s1.0-freeze-t1-lesion-t1000"
+label = "Falandays s1.0, weights frozen at tick 1 + 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-falandays-s1.0-construction"
+mechanism_key = "tracking-falandays-s1.0-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1, verb = "freeze_weights" },
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 1.0
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "sorn-adapting"
+label = "SORN (adapting), intact"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-sorn-construction"
+mechanism_key = "tracking-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.001
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "sorn-lesion-t1000"
+label = "SORN (adapting), 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-sorn-construction"
+mechanism_key = "tracking-sorn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.001
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "lif-plastic-intact"
+label = "LIF (plastic), intact"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-lif-construction"
+mechanism_key = "tracking-lif-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.1
+w_scale = 0.3
+inh_scale = 4.0
+input_scale = 1.0
+stdp_on = true
+homeostasis_on = true
+eta_stdp = 0.005
+eta_ip = 0.002
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "lif-plastic-lesion-t1000"
+label = "LIF (plastic), 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-lif-construction"
+mechanism_key = "tracking-lif-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.1
+w_scale = 0.3
+inh_scale = 4.0
+input_scale = 1.0
+stdp_on = true
+homeostasis_on = true
+eta_stdp = 0.005
+eta_ip = 0.002
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "lif-static-intact"
+label = "LIF (static), intact"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-lif-construction"
+mechanism_key = "tracking-lif-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.1
+w_scale = 0.3
+inh_scale = 4.0
+input_scale = 1.0
+stdp_on = false
+homeostasis_on = false
+eta_stdp = 0.005
+eta_ip = 0.002
+learn_on = false
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "lif-static-lesion-t1000"
+label = "LIF (static), 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-lif-construction"
+mechanism_key = "tracking-lif-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.1
+w_scale = 0.3
+inh_scale = 4.0
+input_scale = 1.0
+stdp_on = false
+homeostasis_on = false
+eta_stdp = 0.005
+eta_ip = 0.002
+learn_on = false
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "rstdp-intact"
+label = "R-STDP, intact"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-rstdp-construction"
+mechanism_key = "tracking-rstdp-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "rstdp"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.15
+w_scale = 0.35
+inh_scale = 4.0
+input_scale = 1.0
+eta_rstdp = 0.04
+plastic_inputs = true
+homeostasis_on = true
+eta_ip = 0.002
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "rstdp-lesion-t1000"
+label = "R-STDP, 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-rstdp-construction"
+mechanism_key = "tracking-rstdp-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "rstdp"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.15
+w_scale = 0.35
+inh_scale = 4.0
+input_scale = 1.0
+eta_rstdp = 0.04
+plastic_inputs = true
+homeostasis_on = true
+eta_ip = 0.002
+learn_on = true
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "esn-intact"
+label = "ESN (static control), intact"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-esn-construction"
+mechanism_key = "tracking-esn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "esn"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+spectral_radius = 0.9
+leak_rate = 0.3
+input_scale = 1.0
+connectivity = 0.1
+learn_on = false
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "esn-lesion-t1000"
+label = "ESN (static control), 25% lesion at tick 1000"
+pairing_key = "tracking-interventions-worlds"
+construction_key = "tracking-esn-construction"
+mechanism_key = "tracking-esn-mechanism"
+controller = "reservoir"
+interventions = [
+    { tick = 1000, verb = "lesion_nodes", fraction = 0.25 },
+]
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "esn"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+spectral_radius = 0.9
+leak_rate = 0.3
+input_scale = 1.0
+connectivity = 0.1
+learn_on = false
+
+[targets.composition.task]
+kind = "tracking"
+
+[targets.composition.task.options]
+
+[evaluation]
+blocks = 16
+trials_per_block = 4
+warmup = 0
+construction_scope = "block"
+root_seed = 5203
+seed_partition = "adaptation-under-change-v1"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"

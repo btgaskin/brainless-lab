@@ -6,11 +6,14 @@ checkout commands, migration details and validation boundary.
 The maintained source is `python/src/brainlesslab/`; its version 4 plans live under
 `python/plans/`.
 
-Independent reference data remain unchanged under `test/fixtures/`.
-`experiments/`, `benchmarks/` and `research/` retain their historical plans,
-tables, source revisions and evidence status. They require their declared
-historical implementation. The Python rewrite neither reruns nor promotes them.
-No accepted contribution directory is changed.
+Active Python reference fixtures remain unchanged under `test/fixtures/`.
+The historical Julia `benchmarks/` and `experiments/` directories and the 19
+legacy-only Julia fixtures were removed from `main` HEAD and remain permanently
+preserved at Git revision `d0fc756d` (tag `julia-v0.3-final`).
+
+`research/` retains historical plans, tables, source revisions and evidence status.
+Historical studies require their declared source revision. The Python rewrite
+neither reruns nor promotes them. No accepted contribution directory is changed.
 
 Historical reproduction requires each protocol's declared source revision.
 Current development uses the Python CPU and site workflow.

@@ -62,10 +62,26 @@ DEFAULTS = {
     "reversal_adaptation": dict(
         rounds=96,
         cue_ticks=8,
+        delay_ticks=0,
         response_ticks=8,
         feedback_ticks=8,
         reversal_range=(32, 64),
+        num_reversals=1,
+        scored_post_rounds=16,
         feedback_mode="visible",
+    ),
+    "narma10": dict(
+        horizon=400,
+        washout=50,
+        input_low=0.0,
+        input_high=0.5,
+    ),
+    "linear_memory_capacity": dict(
+        horizon=400,
+        washout=50,
+        max_lag=32,
+        input_low=-1.0,
+        input_high=1.0,
     ),
 }
 KINDS = {name: i for i, name in enumerate(DEFAULTS)}
@@ -98,7 +114,7 @@ def resolve(spec: TaskSpec) -> dict:
     ):
         if key in options:
             options[key] = _integer(options[key], key)
-    for key in ("gap", "delay", "distractors"):
+    for key in ("gap", "delay", "delay_ticks", "distractors"):
         if key in options:
             options[key] = _integer(options[key], key, 0)
     for key in ("cue_mode", "context_mode"):
@@ -134,12 +150,36 @@ def resolve(spec: TaskSpec) -> dict:
         _mode(options["congruency"], "congruency", ("mixed", "congruent", "conflicting"))
     if spec.kind == "reversal_adaptation":
         n = options["rounds"] = _integer(options["rounds"], "rounds", 48)
+        m = options["num_reversals"] = _integer(options["num_reversals"], "num_reversals", 1)
+        if m > 4:
+            raise ValueError("num_reversals must be between 1 and 4")
+        w = options["scored_post_rounds"] = _integer(
+            options["scored_post_rounds"], "scored_post_rounds", 4
+        )
         if len(options["reversal_range"]) != 2:
             raise ValueError("reversal_range needs two endpoints")
         lo, hi = (_integer(v, "reversal_range", 2) for v in options["reversal_range"])
-        if not lo <= hi <= n - 15:
-            raise ValueError("reversal must leave sixteen scored rounds")
+        if not lo <= hi <= n - w + 1 or hi - lo < (m - 1) * w:
+            raise ValueError(
+                "reversal_range must leave disjoint scored_post_rounds windows for all reversals"
+            )
         options["reversal_range"] = (lo, hi)
+    if spec.kind in ("narma10", "linear_memory_capacity"):
+        horizon = options["horizon"] = _integer(options["horizon"], "horizon", 2)
+        washout = options["washout"] = _integer(options["washout"], "washout", 0)
+        low = options["input_low"] = float(options["input_low"])
+        high = options["input_high"] = float(options["input_high"])
+        if not (math.isfinite(low) and math.isfinite(high) and low < high):
+            raise ValueError("input_low and input_high must be finite with input_low < input_high")
+        if spec.kind == "narma10":
+            if horizon - washout < 2:
+                raise ValueError("narma10 requires at least two post-washout ticks")
+        else:
+            max_lag = options["max_lag"] = _integer(options["max_lag"], "max_lag", 1)
+            if horizon - max(washout, max_lag) < 2:
+                raise ValueError(
+                    "linear_memory_capacity needs at least two scored ticks after washout/max_lag"
+                )
     if spec.kind in ("tracking", "pong"):
         gain = options["sensory_gain"] = float(options["sensory_gain"])
         if not math.isfinite(gain) or gain < 0:
@@ -198,6 +238,21 @@ def definition(spec: TaskSpec) -> Definition:
         return Definition(46, 2, 1, 7200, 6000, "hit_rate", 1.0, False)
     if kind == "cartpole_plank_easy":
         return Definition(8, 2, 24, 15000, 15000, "fitness", 15000.0, False)
+    if kind == "narma10":
+        return Definition(
+            1, 2, 1, o["horizon"], o["horizon"] - o["washout"], "narma10_score", 1.0, False
+        )
+    if kind == "linear_memory_capacity":
+        return Definition(
+            1,
+            2,
+            1,
+            o["horizon"],
+            o["horizon"] - max(o["washout"], o["max_lag"]),
+            "memory_capacity",
+            float(o["max_lag"]),
+            False,
+        )
     c, r = o.get("cue_ticks", 0), o["response_ticks"]
     if kind == "delayed_cue":
         width, horizon = 3, c + max(o["delays"]) + r
@@ -212,7 +267,7 @@ def definition(spec: TaskSpec) -> Definition:
     elif kind == "temporal_order":
         width, horizon = 4, 2 * c + o["gap"] + o["terminal_ticks"] + r
     else:
-        width, horizon = 8, o["rounds"] * (c + r + o["feedback_ticks"])
+        width, horizon = 8, o["rounds"] * (c + o["delay_ticks"] + r + o["feedback_ticks"])
     key = (
         "recall_accuracy"
         if kind == "delayed_cue"
@@ -240,6 +295,8 @@ def validate_controller(spec: TaskSpec, policy: str) -> str:
         allowed |= {"bag", "last"}
     elif kind == "reversal_adaptation":
         allowed |= {"fixed_mapping"}
+    elif kind in ("narma10", "linear_memory_capacity"):
+        allowed = {"reservoir", "reference_null", "constant_left", "constant_right"}
     if policy not in allowed:
         raise ValueError(f"policy {policy!r} is not defined for {kind}")
     return policy
@@ -327,13 +384,43 @@ class InitialState:
         if self.spec.kind == "reversal_adaptation":
             reversal = _integer(self.metadata.get("reversal_round"), "reversal_round", 2)
             lo, hi = self.options["reversal_range"]
+            m = self.options["num_reversals"]
+            w = self.options["scored_post_rounds"]
+            raw_reversals = self.metadata.get("reversal_rounds")
+            if raw_reversals is None:
+                if m != 1:
+                    raise ValueError("multi-reversal metadata requires reversal_rounds")
+                reversals = (reversal,)
+            else:
+                if not isinstance(raw_reversals, (tuple, list)) or len(raw_reversals) != m:
+                    raise ValueError("reversal_rounds must match num_reversals")
+                reversals = tuple(_integer(v, "reversal_rounds", 2) for v in raw_reversals)
+                if reversals[0] != reversal:
+                    raise ValueError("reversal_round must match the first reversal_rounds entry")
             if (
                 rounds != self.options["rounds"]
-                or not lo <= reversal <= hi
-                or reversal - 1 + 15 >= rounds
+                or not lo <= reversals[0]
+                or not reversals[-1] <= hi
+                or reversals[-1] - 1 + w > rounds
+                or any(reversals[i + 1] - reversals[i] < w for i in range(len(reversals) - 1))
             ):
                 raise ValueError(
-                    "reversal must leave sixteen scored rounds within the declared range"
+                    "reversal windows must stay ordered, disjoint and within the declared range"
+                )
+        if self.spec.kind == "narma10":
+            targets = self.metadata.get("targets")
+            if (
+                not isinstance(targets, (tuple, list))
+                or len(targets) != self.stimuli.shape[0]
+                or any(
+                    isinstance(v, bool)
+                    or not isinstance(v, (int, float, np.number))
+                    or not math.isfinite(float(v))
+                    for v in targets
+                )
+            ):
+                raise ValueError(
+                    "narma10 metadata requires finite targets matching stimulus length"
                 )
         object.__setattr__(self, "options", MappingProxyType(dict(self.options)))
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
@@ -356,6 +443,24 @@ def validate_precision(initials, dtype):
                 raise ValueError(
                     f"movement_amp must remain finite and positive after casting to {dtype.name}"
                 )
+
+
+def narma10_targets(u: np.ndarray) -> np.ndarray:
+    """Compute exact causal Atiya-Parlos NARMA-10 target sequence y[t+1] for input u[t]."""
+    drive = np.asarray(u, dtype=np.float64)
+    if drive.ndim != 1 or drive.size < 1 or not np.all(np.isfinite(drive)):
+        raise ValueError("narma10 drive u must be a finite 1D sequence")
+    length = drive.size
+    y = np.zeros(length + 1, dtype=np.float64)
+    for t in range(length):
+        start = max(0, t - 9)
+        y_sum = float(np.sum(y[start : t + 1]))
+        u_lag9 = float(drive[t - 9]) if t >= 9 else 0.0
+        y[t + 1] = 0.3 * y[t] + 0.05 * y[t] * y_sum + 1.5 * u_lag9 * float(drive[t]) + 0.1
+    targets = y[1:]
+    if not np.all(np.isfinite(targets)):
+        raise ValueError("narma10 trajectory diverged to non-finite values")
+    return targets
 
 
 def _pulses(rng, n, fraction, label):
@@ -399,6 +504,15 @@ def prepare(spec: TaskSpec, rng: np.random.Generator, *, horizon=None) -> Initia
         physical[:5] = [995, 1 + 498 * draws[0, 0], 250, -5, 5 if draws[0, 1] >= 0.5 else -5]
     elif kind == "cartpole_plank_easy":
         physical[:4] = [lo if lo == hi else rng.uniform(lo, hi) for lo, hi in o["initial_ranges"]]
+    elif kind == "narma10":
+        drive = rng.uniform(o["input_low"], o["input_high"], size=horizon)
+        stimuli = drive[:, None]
+        targets = narma10_targets(drive)
+        metadata = dict(washout=o["washout"], targets=tuple(float(v) for v in targets))
+    elif kind == "linear_memory_capacity":
+        drive = rng.uniform(o["input_low"], o["input_high"], size=horizon)
+        stimuli = drive[:, None]
+        metadata = dict(washout=o["washout"], max_lag=o["max_lag"])
     else:
         c, r = o.get("cue_ticks", 0), o["response_ticks"]
         length = d.default_horizon
@@ -494,20 +608,36 @@ def prepare(spec: TaskSpec, rng: np.random.Generator, *, horizon=None) -> Initia
         else:
             mapping = bool(rng.integers(2))
             lo, hi = o["reversal_range"]
-            reversal = int(rng.integers(lo, hi + 1))
-            n, f = o["rounds"], o["feedback_ticks"]
+            m, w = o["num_reversals"], o["scored_post_rounds"]
+            if m == 1:
+                reversals = (int(rng.integers(lo, hi + 1)),)
+            else:
+                slack = (hi - lo) - (m - 1) * w
+                offsets = np.sort(rng.integers(0, slack + 1, size=m))
+                reversals = tuple(int(lo + i * w + offsets[i]) for i in range(m))
+            n, d_ticks, f = o["rounds"], o["delay_ticks"], o["feedback_ticks"]
+            step = c + d_ticks + r + f
             trial_cues = rng.integers(1, 3, n)
             stimuli = np.zeros((length, 8))
             for round_, cue in enumerate(trial_cues):
-                start = round_ * (c + r + f)
-                stimuli[start : start + c + r, cue - 1] = 1
-                stimuli[start + c + r : start + c + r + f, 3] = 1
-                starts.append(start + c)
-                ends.append(start + c + r)
+                start = round_ * step
+                if d_ticks == 0:
+                    stimuli[start : start + c + r, cue - 1] = 1
+                else:
+                    stimuli[start : start + c, cue - 1] = 1
+                stimuli[start + c + d_ticks + r : start + step, 3] = 1
+                starts.append(start + c + d_ticks)
+                ends.append(start + c + d_ticks + r)
                 cues.append(start + c)
-                labels.append(3 - int(cue) if mapping ^ (round_ + 1 >= reversal) else int(cue))
-                bounds.append((start, start + c + r + f))
-            metadata = dict(reversal_round=reversal, initial_mapping=mapping)
+                flips = sum(1 for rev in reversals if round_ + 1 >= rev)
+                labels.append(3 - int(cue) if mapping ^ bool(flips % 2) else int(cue))
+                bounds.append((start, start + step))
+            metadata = dict(
+                reversal_round=reversals[0],
+                reversal_rounds=reversals,
+                scored_post_rounds=w,
+                initial_mapping=mapping,
+            )
         for start, end in zip(starts, ends, strict=True):
             stimuli[start:end, 2 if kind == "reversal_adaptation" else d.n_inputs - 1] = 1
         if not bounds:
@@ -544,7 +674,7 @@ class Preset:
 
 
 def capacity_probe_presets() -> tuple[Preset, ...]:
-    """The 64 declared development cells; these confer no evidence status."""
+    """The 72 declared development cells; these confer no evidence status."""
     cells = []
 
     def add(task, suffix, **overrides):
@@ -588,4 +718,43 @@ def capacity_probe_presets() -> tuple[Preset, ...]:
     for gap in (0, 8, 32):
         add("temporal_order", f"gap_{gap}", gap=gap)
     add("reversal_adaptation", "single_reversal")
+    add("reversal_adaptation", "single_reversal_short_feedback", feedback_ticks=2)
+    add("reversal_adaptation", "single_reversal_delay_8", delay_ticks=8)
+    add("reversal_adaptation", "single_reversal_delay_16", delay_ticks=16)
+    add(
+        "reversal_adaptation",
+        "double_reversal",
+        num_reversals=2,
+        reversal_range=(24, 72),
+    )
+    add(
+        "reversal_adaptation",
+        "double_reversal_short_feedback",
+        num_reversals=2,
+        feedback_ticks=2,
+        reversal_range=(24, 72),
+    )
+    add(
+        "reversal_adaptation",
+        "double_reversal_delay_8",
+        num_reversals=2,
+        delay_ticks=8,
+        reversal_range=(24, 72),
+    )
+    add(
+        "reversal_adaptation",
+        "triple_reversal",
+        num_reversals=3,
+        rounds=128,
+        reversal_range=(24, 96),
+    )
+    add(
+        "reversal_adaptation",
+        "triple_reversal_fast_window",
+        num_reversals=3,
+        rounds=96,
+        feedback_ticks=4,
+        scored_post_rounds=8,
+        reversal_range=(20, 76),
+    )
     return tuple(cells)

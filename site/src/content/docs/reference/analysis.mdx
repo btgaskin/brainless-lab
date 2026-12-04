@@ -21,9 +21,11 @@ so this transformation does not authorise a cross-task competence average.
 
 ## Freeze the relevant null
 
-Binary probes declare analytic chance 0.5. Physical tasks use exactly 1,024
-independent trajectories of their declared random-action reference. The supplied
-calibration plans can be resolved before any expensive execution:
+Binary probes declare analytic chance 0.5. Physical tasks and continuous reservoir
+benchmarks use exactly 1,024 independent trajectories of their declared null reference
+(`UPPER_BOUNDS` gives `1.0` for `narma10` and `float(max_lag)` for
+`linear_memory_capacity`, allowing unclipped negative values for `narma10`). The
+supplied calibration plans can be resolved before any expensive execution:
 
 ```bash
 uv run brainlesslab check python/plans/calibration-tracking.toml
@@ -37,10 +39,11 @@ complete record. Supply that record with the run command's `--calibration` optio
 only when its signature matches the target.
 
 The signature includes task options, initialisation, total horizon, warm-up, action
-cadence, numerical/RNG policy, backend, architecture, runtime fingerprint and world-source hashes.
-It excludes reservoir kind, count, topology and input gain. Calibration and evaluated
-world streams must be disjoint. A random-action null answers a different question
-from blind input, shifted input or a plasticity ablation.
+cadence, numerical/RNG policy, backend (`cpu`, `metal` or `cuda`), architecture,
+runtime fingerprint and world-source hashes. It excludes reservoir kind, count,
+topology and input gain. Calibration and evaluated world streams must be disjoint. A
+random-action null answers a different question from blind input, shifted input or a
+plasticity ablation.
 
 ## Report uncertainty separately
 
@@ -54,18 +57,39 @@ adjusted interval unavailable; the procedure does not discard those bootstrap dr
 A missing physical calibration leaves the raw outcome available and the adjusted
 value unavailable.
 
-## Decode observations offline
+## Decode binary probe observations offline
 
-`decode` fits a ridge decoder to sparse recorded emitted activity. It is a diagnostic
-analysis of recoverable task information, not a trained online controller.
-It supports the six single-episode capacity families and excludes physical tasks
-and action-dependent reversal sessions.
+`decode` fits a ridge decoder to sparse recorded emitted activity (`recording="probe_events"`).
+It is a diagnostic analysis of recoverable task information, not a trained online
+controller. It supports the six single-episode binary capacity families and excludes
+physical tasks and action-dependent reversal sessions.
 
 The default split is 256 fit trials, 128 validation trials and 256 evaluation trials
 per independent fixed-wiring block. Scaling uses fit trials only; validation selects
 the ridge penalty separately at each observation point. A permutation null shuffles
 fit and validation labels separately and leaves evaluation labels unchanged.
 
-See the [decoding procedure](/benchmarks/probes/decoding/) for recording, ownership
-and split checks. For task performance comparisons use [operations](/handbook/operations/);
-for runtime speed use [performance](/python/performance/).
+## Decode continuous reservoir benchmarks offline
+
+`decode_continuous` evaluates `ContinuousTrial` trajectories recorded with
+`ExecutionSpec(recording="rc_states")` on `narma10` and `linear_memory_capacity`.
+Each returned `ContinuousDecoderResult` represents one independent fixed-wiring block
+(`construction_scope="block"`, full trial resets).
+
+- **Whole-trial split**: defaults to `fit_trials=8`, `val_trials=4`, `eval_trials=8`
+  (split seed `701`). Ticks within one trial are never treated as extra independent samples.
+- **No leakage**: post-washout standardisation (`centre`, `scale`) is computed on fit
+  trials only; ridge regularisation `best_lambda` (default grid `1e-6` through `100.0`)
+  is selected on validation trials only; held-out evaluation trials remain untouched.
+- **Outputs**: `narma10` reports unclipped `score = 1 - nrmse`, `nrmse` and
+  `eval_trial_nrmse`; `linear_memory_capacity` reports total `memory_capacity` and the
+  `per_lag_r2` vector across lags $1 \dots K$.
+- **Shifted-target null (`compute_null=True`)**: circularly shifts fit and validation
+  targets (seed `702`) while leaving evaluation targets untouched, recording
+  `permutation_score`.
+
+See the [decoding procedure](/benchmarks/probes/decoding/),
+[NARMA-10](/benchmarks/tasks/narma10/) and
+[linear memory capacity](/benchmarks/tasks/linear-memory-capacity/) for usage examples.
+For task performance comparisons use [operations](/handbook/operations/); for runtime
+speed use [performance](/python/performance/).

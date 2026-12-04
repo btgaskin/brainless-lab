@@ -38,77 +38,13 @@ const repositoryPathSchema = z
     }
   });
 
-const documentationPageSchema = z
-  .string()
-  .regex(
-    /^\/(?:handbook|reference)\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/,
-    'core_page must be a canonical handbook or reference route',
-  )
-  .superRefine((route, context) => {
-    const relative = route.slice(1, -1);
-    const candidates = [
-      resolve(repositoryRoot, 'site', 'src', 'content', 'docs', `${relative}.mdx`),
-      resolve(repositoryRoot, 'site', 'src', 'content', 'docs', relative, 'index.mdx'),
-    ];
-    if (!candidates.some(existsSync)) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `core_page does not resolve to a documentation page: ${route}`,
-      });
-    }
-  });
-
-const experimentalSchema = z
-  .object({
-    family: z.enum([
-      'reservoirs',
-      'embodiment',
-      'worlds-tasks',
-      'collectives',
-      'analyses',
-      'evolution',
-    ]),
-    readiness: z.enum(['available', 'integrated']),
-    tags: z
-      .array(
-        z
-          .string()
-          .regex(
-            /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-            'experimental tags must be lowercase kebab-case',
-          ),
-      )
-      .min(1),
-    core_page: documentationPageSchema,
-    source_paths: z.array(repositoryPathSchema).min(1),
-    example_paths: z.array(repositoryPathSchema).default([]),
-    test_paths: z.array(repositoryPathSchema).default([]),
-  })
-  .superRefine((feature, context) => {
-    if (new Set(feature.tags).size !== feature.tags.length) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['tags'],
-        message: 'experimental tags must be unique',
-      });
-    }
-    if (feature.readiness === 'integrated') {
-      if (feature.example_paths.length === 0) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['example_paths'],
-          message: 'integrated experimental features require an executable or configured example',
-        });
-      }
-      if (feature.test_paths.length === 0) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['test_paths'],
-          message: 'integrated experimental features require focused test evidence',
-        });
-      }
-    }
-  });
+const protocolReferenceSchema = z.union([
+  z
+    .string()
+    .url()
+    .refine((value) => value.startsWith('https://'), 'archived protocol URLs must use https://'),
+  repositoryPathSchema,
+]);
 
 const evidenceStateSchema = z.enum([
   'planned',
@@ -137,7 +73,7 @@ const researchSchema = z
           .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'research tags must be lowercase kebab-case'),
       )
       .default([]),
-    protocol_path: repositoryPathSchema,
+    protocol_path: protocolReferenceSchema,
     record_paths: z.array(repositoryPathSchema).default([]),
   })
   .superRefine((entry, context) => {
@@ -191,7 +127,6 @@ export const collections = {
           evidence_state: evidenceStateSchema,
           report: z.string().regex(/^\/reports\/[a-z0-9-]+\/v[1-9]\d*\/$/),
         }).optional(),
-        experimental: experimentalSchema.optional(),
         research: researchSchema.optional(),
       }),
     }),

@@ -240,16 +240,18 @@ class _State:
     errors: qd.types.NDArray[None, 2]
     counts: qd.types.NDArray[None, 2]
     weights: qd.types.NDArray[None, 3]
+    mask: qd.types.NDArray[qd.i32, 3]
     effectors: qd.types.NDArray[None, 2]
     finite: qd.types.NDArray[qd.i32, 1]
     learning: qd.types.NDArray[qd.i32, 1]
     weight_learning: qd.types.NDArray[qd.i32, 1]
     raw_finite: qd.types.NDArray[qd.i32, 2]
+    lesioned_nodes: qd.types.NDArray[qd.i32, 2]
 
 
 @dataclass(frozen=True)
 class _Fixed:
-    mask: qd.types.NDArray[qd.i32, 3]
+    mask0: qd.types.NDArray[qd.i32, 3]
     inputs: qd.types.NDArray[None, 3]
     outputs: qd.types.NDArray[None, 3]
     signs: qd.types.NDArray[qd.i32, 2]
@@ -287,41 +289,48 @@ def _integrate(
 ):
     for b, i in qd.ndrange(s.acts.shape[0], s.acts.shape[1]):
         if active[b] != 0:
-            sensory = _real_zero(real)
-            recurrent = _real_zero(real)
-            count = _real_zero(real)
-            for r in range(inputs.shape[1]):
-                sensory += inputs[b, r] * f.inputs[b, i, r]
-            for j in range(s.acts.shape[1]):
-                recurrent += s.weights[b, i, j] * (s.previous[b, j] * f.signs[b, j])
-                if f.mask[b, i, j] != 0 and s.previous[b, j] != 0:
-                    count += 1
-            a = s.acts[b, i] * (1 - f.params[b, 0]) + sensory + recurrent
-            threshold = s.targets[b, i] * f.params[b, 3]
-            if f.flags[b, 2] != 0:
-                sigma = f.params[b, 5] + f.params[b, 6] * qd.max(0, threshold - a)
-                a += noise[b, i] * sigma
-            s.raw_finite[b, i] = qd.cast(_is_finite(a) and _is_finite(threshold), qd.i32)
-            if f.flags[b, 0] != 0 and a < 0:
-                a = _real_zero(real)
-            spike = _real_zero(real)
-            if a >= threshold:
-                spike = _real_zero(real) + 1
-                a -= threshold
-            s.acts[b, i] = a
-            s.spikes[b, i] = spike
-            s.errors[b, i] = a - s.targets[b, i]
-            s.counts[b, i] = count
+            if s.lesioned_nodes[b, i] != 0:
+                s.acts[b, i] = _real_zero(real)
+                s.spikes[b, i] = _real_zero(real)
+                s.errors[b, i] = _real_zero(real)
+                s.counts[b, i] = _real_zero(real)
+                s.raw_finite[b, i] = 1
+            else:
+                sensory = _real_zero(real)
+                recurrent = _real_zero(real)
+                count = _real_zero(real)
+                for r in range(inputs.shape[1]):
+                    sensory += inputs[b, r] * f.inputs[b, i, r]
+                for j in range(s.acts.shape[1]):
+                    recurrent += s.weights[b, i, j] * (s.previous[b, j] * f.signs[b, j])
+                    if s.mask[b, i, j] != 0 and s.previous[b, j] != 0:
+                        count += 1
+                a = s.acts[b, i] * (1 - f.params[b, 0]) + sensory + recurrent
+                threshold = s.targets[b, i] * f.params[b, 3]
+                if f.flags[b, 2] != 0:
+                    sigma = f.params[b, 5] + f.params[b, 6] * qd.max(0, threshold - a)
+                    a += noise[b, i] * sigma
+                s.raw_finite[b, i] = qd.cast(_is_finite(a) and _is_finite(threshold), qd.i32)
+                if f.flags[b, 0] != 0 and a < 0:
+                    a = _real_zero(real)
+                spike = _real_zero(real)
+                if a >= threshold:
+                    spike = _real_zero(real) + 1
+                    a -= threshold
+                s.acts[b, i] = a
+                s.spikes[b, i] = spike
+                s.errors[b, i] = a - s.targets[b, i]
+                s.counts[b, i] = count
 
 
 @qd.kernel(fastcache=True)
 def _learn(s: _State, f: _Fixed, active: qd.types.NDArray[qd.i32, 1]):
     for b, i in qd.ndrange(s.acts.shape[0], s.acts.shape[1]):
-        if active[b] != 0 and s.learning[b] != 0:
+        if active[b] != 0 and s.learning[b] != 0 and s.lesioned_nodes[b, i] == 0:
             if s.weight_learning[b] != 0 and s.counts[b, i] > 0:
                 delta = s.errors[b, i] / s.counts[b, i] * f.params[b, 1]
                 for j in range(s.acts.shape[1]):
-                    if f.mask[b, i, j] != 0 and s.previous[b, j] != 0:
+                    if s.mask[b, i, j] != 0 and s.previous[b, j] != 0:
                         change = delta
                         if f.flags[b, 1] != 0 and f.signs[b, j] == -1:
                             change = -delta
@@ -338,7 +347,7 @@ def _learn(s: _State, f: _Fixed, active: qd.types.NDArray[qd.i32, 1]):
                         any_active = 1
                 if any_active != 0:
                     for j in range(s.acts.shape[1]):
-                        if f.mask[b, i, j] == 0:
+                        if s.mask[b, i, j] == 0:
                             s.weights[b, i, j] = 0
             target = s.targets[b, i] + s.errors[b, i] * f.params[b, 2]
             if not _is_finite(target):
@@ -397,8 +406,10 @@ def _reset(s: _State, f: _Fixed, active: qd.types.NDArray[qd.i32, 1]):
             s.errors[b, i] = 0
             s.counts[b, i] = 0
             s.raw_finite[b, i] = 1
+            s.lesioned_nodes[b, i] = 0
             for j in range(s.acts.shape[1]):
                 s.weights[b, i, j] = f.weights0[b, i, j]
+                s.mask[b, i, j] = f.mask0[b, i, j]
     for b in range(s.acts.shape[0]):
         if active[b] != 0:
             s.learning[b] = f.flags[b, 3]
@@ -417,8 +428,38 @@ def _freeze(s: _State, active: qd.types.NDArray[qd.i32, 1], all_plasticity: qd.i
                 s.learning[b] = 0
 
 
+@qd.kernel(fastcache=True)
+def _lesion_nodes(
+    s: _State,
+    slot_mask: qd.types.NDArray[qd.i32, 1],
+    node_mask: qd.types.NDArray[qd.i32, 2],
+    real: qd.template(),  # pyright: ignore[reportInvalidTypeForm]
+):
+    for b, i in qd.ndrange(s.acts.shape[0], s.acts.shape[1]):
+        if slot_mask[b] != 0 and node_mask[b, i] != 0:
+            s.lesioned_nodes[b, i] = 1
+            s.acts[b, i] = _real_zero(real)
+            s.spikes[b, i] = _real_zero(real)
+            s.errors[b, i] = _real_zero(real)
+
+
+@qd.kernel(fastcache=True)
+def _lesion_weights(
+    s: _State,
+    slot_mask: qd.types.NDArray[qd.i32, 1],
+    weight_mask: qd.types.NDArray[qd.i32, 3],
+    real: qd.template(),  # pyright: ignore[reportInvalidTypeForm]
+):
+    for b, i, j in qd.ndrange(s.weights.shape[0], s.weights.shape[1], s.weights.shape[2]):
+        if slot_mask[b] != 0 and weight_mask[b, i, j] != 0:
+            s.weights[b, i, j] = _real_zero(real)
+            s.mask[b, i, j] = 0
+
+
 class ModelBatch:
     """Persistent device state; initialise the Quadrants runtime before construction."""
+
+    supports_modulation: bool = False
 
     def __init__(self, initials: Sequence[InitialState], dtype="float64"):
         initials = tuple(initials)
@@ -469,11 +510,13 @@ class ModelBatch:
             zeros(),
             zeros(),
             weights,
+            stack("recurrent_mask", True),
             upload(np.zeros((self.batch_size, self.n_effectors))),
             upload(np.ones(self.batch_size), True),
             learning,
             upload([v.config.learn_on for v in initials], True),
             upload(np.ones((self.batch_size, self.count)), True),
+            upload(np.zeros((self.batch_size, self.count)), True),
         )
         self._fixed = _Fixed(
             stack("recurrent_mask", True),
@@ -556,6 +599,22 @@ class ModelBatch:
     def freeze_plasticity(self, active):
         self._check_active(active)
         _freeze(self._state, active, 1)
+
+    def lesion_nodes(self, slot_mask, node_mask):
+        self._check_active(slot_mask)
+        if node_mask.shape != (self.batch_size, self.count) or node_mask.dtype != qd.i32:
+            raise ValueError("node_mask must have [batch, node] int32 dimensions")
+        _lesion_nodes(self._state, slot_mask, node_mask, self._precision)
+        _readout(self._state, self._fixed, slot_mask, self._precision)
+
+    def lesion_weights(self, slot_mask, weight_mask):
+        self._check_active(slot_mask)
+        if (
+            weight_mask.shape != (self.batch_size, self.count, self.count)
+            or weight_mask.dtype != qd.i32
+        ):
+            raise ValueError("weight_mask must have [batch, node, node] int32 dimensions")
+        _lesion_weights(self._state, slot_mask, weight_mask, self._precision)
 
     def snapshot(self):
         """Return independent host arrays for diagnostics, outside the hot path."""

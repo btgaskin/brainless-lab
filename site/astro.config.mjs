@@ -1,5 +1,8 @@
 // @ts-check
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
 import remarkMath from 'remark-math';
@@ -7,42 +10,47 @@ import rehypeKatex from 'rehype-katex';
 import tailwindcss from '@tailwindcss/vite';
 import redirectDocuments from './src/integrations/redirect-documents';
 import reportDownloads from './src/integrations/report-downloads';
+import { createSitemapFilter } from './src/lib/sitemap-filter';
+
+const reportRoot = resolve(fileURLToPath(new URL('..', import.meta.url)), 'research/reports');
+
+const legacyRedirects = {
+  '/core/getting-started': '/tutorials/first-simulation/',
+  '/core/task-tour': '/reference/core-catalog/',
+  '/core/architecture': '/handbook/system-map/',
+  '/core/design-study': '/handbook/experiments-evidence/',
+  '/core/embodiment': '/handbook/bodies-interaction/',
+  '/core/interaction-cycle': '/handbook/bodies-interaction/',
+  '/core/extend': '/handbook/extending/',
+  '/core/falandays': '/handbook/nodes-reservoirs/',
+  '/core/reservoirs': '/handbook/nodes-reservoirs/',
+  '/core/operations-records': '/handbook/operations/',
+  '/core/runs-results': '/handbook/records-results/',
+  '/core/worlds-tasks-populations': '/handbook/worlds-tasks-populations/',
+  '/node-mechanisms': '/handbook/nodes-reservoirs/',
+  '/analysis': '/reference/analysis/',
+  '/contracts': '/reference/interfaces/',
+  '/evolution': '/handbook/operations/',
+  '/scoring': '/reference/core-catalog/',
+  '/agentic-workflow': '/tutorials/extend-project/',
+  '/tutorials/evolve-ctrnn': '/experimental/features/development-evolution/',
+  '/tutorials/resume-evolution': '/experimental/features/development-evolution/',
+  '/tutorials/benchmark-evolved-ctrnn': '/experimental/features/development-evolution/',
+  '/benchmarks/falandays-core-v2': '/benchmarks/',
+  '/experimental/reservoirs': '/experimental/',
+  '/experimental/embodiment': '/experimental/',
+  '/experimental/worlds-tasks': '/experimental/',
+  '/experimental/collectives': '/experimental/',
+  '/experimental/analyses': '/experimental/',
+  '/experimental/evolution': '/experimental/',
+};
 
 // BrainlessLab docs + outputs site.
 // Math: remark-math (source) -> rehype-katex (render); KaTeX CSS is pulled in via
 // customCss below. The recorded Quadrants player mounts as a React island.
 export default defineConfig({
   site: 'https://brainless-lab.com',
-  redirects: {
-    '/core/getting-started': '/tutorials/first-simulation/',
-    '/core/task-tour': '/reference/core-catalog/',
-    '/core/architecture': '/handbook/system-map/',
-    '/core/design-study': '/handbook/experiments-evidence/',
-    '/core/embodiment': '/handbook/bodies-interaction/',
-    '/core/interaction-cycle': '/handbook/bodies-interaction/',
-    '/core/extend': '/handbook/extending/',
-    '/core/falandays': '/handbook/nodes-reservoirs/',
-    '/core/reservoirs': '/handbook/nodes-reservoirs/',
-    '/core/operations-records': '/handbook/operations/',
-    '/core/runs-results': '/handbook/records-results/',
-    '/core/worlds-tasks-populations': '/handbook/worlds-tasks-populations/',
-    '/node-mechanisms': '/handbook/nodes-reservoirs/',
-    '/analysis': '/reference/analysis/',
-    '/contracts': '/reference/interfaces/',
-    '/evolution': '/handbook/operations/',
-    '/scoring': '/reference/core-catalog/',
-    '/agentic-workflow': '/tutorials/extend-project/',
-    '/tutorials/evolve-ctrnn': '/experimental/features/development-evolution/',
-    '/tutorials/resume-evolution': '/experimental/features/development-evolution/',
-    '/tutorials/benchmark-evolved-ctrnn': '/experimental/features/development-evolution/',
-    '/benchmarks/falandays-core-v2': '/benchmarks/',
-    '/experimental/reservoirs': '/experimental/',
-    '/experimental/embodiment': '/experimental/',
-    '/experimental/worlds-tasks': '/experimental/',
-    '/experimental/collectives': '/experimental/',
-    '/experimental/analyses': '/experimental/',
-    '/experimental/evolution': '/experimental/',
-  },
+  redirects: legacyRedirects,
   vite: { plugins: [tailwindcss()] },
   markdown: {
     remarkPlugins: [remarkMath],
@@ -51,10 +59,16 @@ export default defineConfig({
   integrations: [
     react(),
     redirectDocuments(),
+    sitemap({
+      filter: createSitemapFilter({
+        redirectSources: Object.keys(legacyRedirects),
+        reportRoot,
+      }),
+    }),
     starlight({
       title: 'BrainlessLab',
       description:
-        'Build computational neurons and explore how their interactions shape behaviour.',
+        'Open-source Python and Quadrants simulation framework for reservoir computing, spiking neural networks (Falandays, SORN, ESN, LIF and R-STDP), and local homeostatic, STDP and three-factor plasticity benchmarks.',
       logo: {
         light: './src/assets/brainless-lab-icon.png',      // dark ink — for light theme
         dark: './src/assets/brainless-lab-icon-dark.png',   // light ink — for dark theme
@@ -121,12 +135,23 @@ export default defineConfig({
               ],
             },
             {
+              label: 'Reservoir capacity',
+              collapsed: true,
+              items: [
+                { label: 'NARMA-10', slug: 'benchmarks/tasks/narma10' },
+                { label: 'Linear memory capacity', slug: 'benchmarks/tasks/linear-memory-capacity' },
+              ],
+            },
+            {
               label: 'Neural models',
               collapsed: true,
               items: [
                 { label: 'Overview', slug: 'benchmarks/models' },
                 { label: 'Falandays', slug: 'benchmarks/models/falandays' },
                 { label: 'SORN', slug: 'benchmarks/models/sorn' },
+                { label: 'ESN', slug: 'benchmarks/models/esn' },
+                { label: 'LIF', slug: 'benchmarks/models/lif' },
+                { label: 'R-STDP', slug: 'benchmarks/models/rstdp' },
               ],
             },
           ],

@@ -1,0 +1,541 @@
+format = "brainlesslab-analysis"
+format_version = 1
+id = "analysis-final"
+command = "uv run --locked --extra reports python analyses/source-analysis-final.py analyse --label final --selection analyses/selection-final.json"
+environment = "Python 3.12.13; macOS-26.4.1-arm64-arm-64bit; numpy 2.5.3; matplotlib 3.11.2; brainlesslab 0.4.0; quadrants 1.3.3"
+seeds = [
+    2026100802,
+]
+method = "Complete paired trial cells, averaged within construction blocks; 5000 shared Philox block-bootstrap resamples, percentile pointwise 95% intervals. Frozen-weight contrast Q01-Q11; target effects Q11-Q10 and Q01-Q00; interaction Q11-Q10-Q01+Q00. Any failed trial leaves its cell and dependent contrasts unavailable. Adaptive points use the same blocks; tasks keep native units. Normalised outcomes use the runner's matching calibration and independent calibration uncertainty."
+independent_unit = "construction block"
+status = "completed"
+
+[[source]]
+path = "analyses/source-analysis-final.py"
+sha256 = "fea6852b5027cd3615ff8a54f655117efd8d602db09a1edf9560455ca00b3053"
+
+[[source]]
+path = "analyses/core-presets.toml"
+sha256 = "dbe3d799da715e67274aec2ba7092ba92417031286b0e08dcdeba6040588a54e"
+
+[[inputs]]
+path = "analyses/selection-final.json"
+sha256 = "f21a15556d20e1e3b353a2548fe149759ea3ce5bdf4030a0a100ee447c22c225"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4/record.toml"
+sha256 = "3c4d1f01d9817077b40df8a7cb1d79215d724802d4221276c76f7f56481dabe5"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4/request.toml"
+sha256 = "fef2b2064443ab1b2967c43a4e3f9d5bb7dd4148ac997a33d922ebcea8d1c208"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4/resolved.toml"
+sha256 = "1c35ca23ba9d06b40bb70aeba62121065887a91850f19d11f597b18b19aeebf0"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4/trials.csv"
+sha256 = "ce12cd62f0964aa9862db4c2bab4e1b8d7738341a6a43b3e071639e55d140258"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4/seeds.csv"
+sha256 = "57841f493e3d3aaa1ea22bc6b634a3791ecc4e3e86efdf47270c477b68be67da"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-coarse-20261011T133039Z-2aa9c0d4/summary/summary.json"
+sha256 = "92b8da5cba9b4e98130ab786b1b2ff563511a84a508499452842590b43b5d91b"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573/record.toml"
+sha256 = "b3d3d3e48955909cbcb31d86ad19a65c24c992e2d27bb40b339d53e268c38bd5"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573/request.toml"
+sha256 = "f06c1f7501a5236c159f1c75735d24a09d9a1cda952b61895e74346437cd81bf"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573/resolved.toml"
+sha256 = "dc96a9b045bba351f00c281b80bf4d89a329b4ee5a078a1d7ce16efbe278d889"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573/trials.csv"
+sha256 = "9144b56181f1a1d99c3af9600f1f9a02221a9814e7761c05a78e605f4afa6e1a"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573/seeds.csv"
+sha256 = "6ebd19ac6e7109580ea0a88dcb15726a91acb7148891ddbc1c157c96f82fb080"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-coarse-20261011T133047Z-f8ff0573/summary/summary.json"
+sha256 = "4c848728e38d413430bc49f46062e3c0a5e0899d20840e794069b6f1db9f8ebe"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-coarse-20261011T133049Z-33d09569/record.toml"
+sha256 = "68c1cdac8d09133a9b4cdfc2faa4482b1d00a644e1763a6811aaaeb944347aff"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-coarse-20261011T133049Z-33d09569/request.toml"
+sha256 = "ae59471eb2b0ee43da9c9b5deb9766bba46652d69a2c88543583e52dbed410f1"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-coarse-20261011T133049Z-33d09569/resolved.toml"
+sha256 = "b0309a541c2a5caebe031752a3a24bd149bf4127ffd6afd75cf354b2a2f1dd13"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-coarse-20261011T133049Z-33d09569/trials.csv"
+sha256 = "2d222b430c21c1b6df1a83a5353d2458cf0c2ac91f6fb5c6e6db59df1c673690"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-coarse-20261011T133049Z-33d09569/seeds.csv"
+sha256 = "72fba2d75d29813c57a61871b82b46fbb9f7c27021badea8cbef757a4be0c953"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-coarse-20261011T133049Z-33d09569/summary/summary.json"
+sha256 = "b5dcdc1fc0171232539b0fd41944c59f5918bdb373e782c9875a1b8063c9d61c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5/record.toml"
+sha256 = "e422ce3ac565e6874492b396b3ddf5c8e40c04dec7171d545688ae53e6c7321e"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5/request.toml"
+sha256 = "25f1aedcaf674663c7e82c834f18ab0838b72f748d15d25ad7e415ed80b4920a"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5/resolved.toml"
+sha256 = "bf72bbd381c2e5b50c95ef21ac0e4cd1d69a5bfd144a30debe775910c2ffe77c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5/trials.csv"
+sha256 = "604811a5cc21d64e29e7987fa3dee27bda762221412dc8284662391c80205ac0"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5/seeds.csv"
+sha256 = "ee35300682abba517083b1f042fd8b05987ddd8057e2ad01fa7fd16fee16bd9e"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-coarse-20261011T133155Z-cc449ad5/summary/summary.json"
+sha256 = "1574d44dcbdb0621f801befe143bae41bb07df1b98267f6b074ce89e9fccbdbe"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88/record.toml"
+sha256 = "3f0cc42e6dd6a15220024805a8d77b0bac913c61a197e73b7b69974380321cec"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88/request.toml"
+sha256 = "8d94931f582a4717840e0328a891b2cdf6a9e7da3482a6c672634366101d92d7"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88/resolved.toml"
+sha256 = "87e99fef60905c720c906c28436da3bb9761192ac41621e714bb5c498f3ffd95"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88/trials.csv"
+sha256 = "124a8ea3cac6431f02d2df67238488ec248966fb16ac2aadd358f5bcd06ad92b"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88/seeds.csv"
+sha256 = "809ddf8074d696d86818be692e1c7532e3d510a75958010fc5c2ade50f85ec03"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine1-20261011T133325Z-949e9a88/summary/summary.json"
+sha256 = "8497633817d6fcd461c5e5fb0a79c9153100e0e845784173d594b3097ba9c4ec"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db/record.toml"
+sha256 = "153cb9c2ec810e69f6ada147f454d950094fa7e6b906e883b44dcbb036b7dd64"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db/request.toml"
+sha256 = "d4a409c083733f7532d7b3a4690d50a84e12506ca0165fc3bdb030f7cf1d4f88"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db/resolved.toml"
+sha256 = "078f64b0a0421515f203a0e99ab9cf2a9f7f840f4d966178e83b1ea5b9b8eb4c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db/trials.csv"
+sha256 = "37ff1adb8becf04a98e2c60a2df57f8ee3f6b15941c615476fb8be220405b571"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db/seeds.csv"
+sha256 = "0e75636e8347d65e5035080ce69cab1743d411d8ee2808c3429805a8971a5c38"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine1-20261011T133327Z-8b4771db/summary/summary.json"
+sha256 = "8ceb87505199dd53ea322a9badab65235ed7d97469201228f95cf4df6a32b1eb"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine1-20261011T133329Z-311e5c69/record.toml"
+sha256 = "559b1d6f1d479c6b3e977d5fc9182facfa54d8db05940306e12b31156a778e18"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine1-20261011T133329Z-311e5c69/request.toml"
+sha256 = "e09014bf7369bd11191c62773d54c84e307363a2eae4fc39666c32252c8f895e"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine1-20261011T133329Z-311e5c69/resolved.toml"
+sha256 = "3c5a99317c4abff963123c097c68be7843e37bea984bd589cc9bf2d7df093431"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine1-20261011T133329Z-311e5c69/trials.csv"
+sha256 = "996f1f0757f14878775211721c717d7dc6d02907e6745799f00ed3b768162ca4"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine1-20261011T133329Z-311e5c69/seeds.csv"
+sha256 = "8c5d1f1b9cfcb8f47183050a9d887ee3a1281f1e2e0810d4b9985afb55872f64"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine1-20261011T133329Z-311e5c69/summary/summary.json"
+sha256 = "a98ef9f904f8b0d6a95c81236ea4e8044bb1a0e86981b570531d3b7080d0f525"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64/record.toml"
+sha256 = "4dd8c13899871b8735eba63a3080932034f67cc02c3c50f296c3fd979f326c33"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64/request.toml"
+sha256 = "06b8b9d174ae2c939a8bdc0057871d1467ef23f63bf74aea36def0d082349715"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64/resolved.toml"
+sha256 = "b1400fbbd45c31becbf0c08e11ee8599a485687de61b6cdb75a00aa4481f027d"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64/trials.csv"
+sha256 = "0dd4a94aeae7005d05322ac5ffecf3b4cf1550b16474b8adff22ddbf0cfa2030"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64/seeds.csv"
+sha256 = "8ae256582d26b95fc5b3c3b9f5dc970e9f6d5572ad69950fa84d2e01d2f50b0d"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine1-20261011T133349Z-6f4d9f64/summary/summary.json"
+sha256 = "0fc53f7237c86c468896fd40b20af1d613ef1739217e8dbf5044e9dd635d1d76"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744/record.toml"
+sha256 = "48af8e6c8324170de577828b830df95bff3e824e70ab7c99ac061115fa23874c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744/request.toml"
+sha256 = "54d0c8a5c6a27f115593424e384066f8926cc2bae2d7976dbc7267389866dbb2"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744/resolved.toml"
+sha256 = "fbfad3306ddac36120c53946e3b49168d4cc6e04e0e64e043fa2bbed2efd303c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744/trials.csv"
+sha256 = "134ccbc732cc0b6872a1bbfb7782f3a96c85a0b6848238fde0dfc1e886c36fe4"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744/seeds.csv"
+sha256 = "2398b516123444e5b69d1bf25f863f0f0b034f5d342d26090e0e8b8c67a6a701"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/cartpole_plank_easy-refine2-20261011T133416Z-86fc1744/summary/summary.json"
+sha256 = "06d7a91ce49a09cb076a8c97637ee583448b0e14441521a96a676aab2db4fa23"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc/record.toml"
+sha256 = "383f2429e20d196022a53c03086bc56dd700f11d783aa976d8eb490817e8e1b2"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc/request.toml"
+sha256 = "f698a030db2d632b30828270003ea8a8aca36f83eef5623fb9e6669a90c37336"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc/resolved.toml"
+sha256 = "777ab77162058eb78665a9f1c3e1e84a27c4274eb448ab29310f91a3ed2c6b21"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc/trials.csv"
+sha256 = "82b01bbea4e5abf1692794790cde2baa0688c7a3f7028d1cbc2366553c643b5e"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc/seeds.csv"
+sha256 = "9a6bce45b96cd305ab02209570475f30ce78915cd6cb39e7bfae504172d8cf48"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/delayed_cue-refine2-20261011T133421Z-40d2a4bc/summary/summary.json"
+sha256 = "c6015aa64159d957779694a5cec44c7c298415f0b4af648f1a144a6037007e79"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine2-20261011T133422Z-e4a8f158/record.toml"
+sha256 = "5c5a296829dfc6ef524874f09d0bc7e0d6c1b665d701e17cda21631ff15d9b93"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine2-20261011T133422Z-e4a8f158/request.toml"
+sha256 = "ce044e143fefbc593203a90b99f84f56569c085a0cc4f0d02997226a2512a1df"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine2-20261011T133422Z-e4a8f158/resolved.toml"
+sha256 = "07af73c758c255db2af653d2bacfde6d992515bba1f8e62e4eacdcb96cd79c29"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine2-20261011T133422Z-e4a8f158/trials.csv"
+sha256 = "7eda7d43943c1bb4eeae0228e0942fd847181ff16f8369ba62573464db379d97"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine2-20261011T133422Z-e4a8f158/seeds.csv"
+sha256 = "5af8a250625ba94d2b99a001414362795b32243c12ad4a67bef0ec48fb995774"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/pong-refine2-20261011T133422Z-e4a8f158/summary/summary.json"
+sha256 = "8006b299eb7b577f8ff28ef758b2315d9ab1e9e9152f93bc33ebc687906aea19"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d/record.toml"
+sha256 = "7a38dcbf49242da45589974325032c3da7ed19a177023230932a26c0b19ea9c8"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d/request.toml"
+sha256 = "ed349bf6676d74fc22e6a19c3079b12107577049c38a55e1dc60c81cda2dea1c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d/resolved.toml"
+sha256 = "b5e5b0626dd9fdc86c082f28b238d4009727161ee54bc1bb0a9a7057e68f9568"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d/trials.csv"
+sha256 = "5286cdfb16dd6a10a139f5a56b892e9b663809026ec321239c6a2d4f359e8bea"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d/seeds.csv"
+sha256 = "687b2a378ff65f832dab58a7aafffc321a49c308038c147b0b2c6431c5d7357c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "records/tracking-refine2-20261011T133443Z-43ed2e8d/summary/summary.json"
+sha256 = "6523da3024a556a5bb5b3f9776d326978434adc4afdf72ece98c6264a49ff7a8"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/refinement-1.json"
+sha256 = "026b37ff87ae95d489c761dedb51d472c7178381ffc09d9ec06b9b2e0ee6c2b3"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/refinement-1.toml"
+sha256 = "9a1bc3d23ed6abc16d1c8e962de2bf4afe4ade9ee93a0ef91e17c82603a30f85"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/source-refinement-1.py"
+sha256 = "fea6852b5027cd3615ff8a54f655117efd8d602db09a1edf9560455ca00b3053"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/core-presets.toml"
+sha256 = "dbe3d799da715e67274aec2ba7092ba92417031286b0e08dcdeba6040588a54e"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/selection-refinement-1.json"
+sha256 = "8e4bd8b3e19432ca405c8484bad86d52a3d4ce3576076be5e2dda66de6d625cc"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/tracking-refine1.toml"
+sha256 = "06b8b9d174ae2c939a8bdc0057871d1467ef23f63bf74aea36def0d082349715"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/pong-refine1.toml"
+sha256 = "e09014bf7369bd11191c62773d54c84e307363a2eae4fc39666c32252c8f895e"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/cartpole_plank_easy-refine1.toml"
+sha256 = "8d94931f582a4717840e0328a891b2cdf6a9e7da3482a6c672634366101d92d7"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/delayed_cue-refine1.toml"
+sha256 = "d4a409c083733f7532d7b3a4690d50a84e12506ca0165fc3bdb030f7cf1d4f88"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/refinement-2.json"
+sha256 = "e7305872f594e4f926372da76ae8208de3074afd8a3c3335199db682856a1750"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/refinement-2.toml"
+sha256 = "808b04559693aaabdf21f39674086f891818334f1df565567a142e6687f8cdfd"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/source-refinement-2.py"
+sha256 = "fea6852b5027cd3615ff8a54f655117efd8d602db09a1edf9560455ca00b3053"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "analyses/selection-refinement-2.json"
+sha256 = "73deb0b2cb06a42c57ddee7bbe111890b24685f25f3190fceb0babd3c8556b3a"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/tracking-refine2.toml"
+sha256 = "ed349bf6676d74fc22e6a19c3079b12107577049c38a55e1dc60c81cda2dea1c"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/pong-refine2.toml"
+sha256 = "ce044e143fefbc593203a90b99f84f56569c085a0cc4f0d02997226a2512a1df"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/cartpole_plank_easy-refine2.toml"
+sha256 = "54d0c8a5c6a27f115593424e384066f8926cc2bae2d7976dbc7267389866dbb2"
+selection = "All declared units; failures remain unavailable"
+
+[[inputs]]
+path = "plans/delayed_cue-refine2.toml"
+sha256 = "f698a030db2d632b30828270003ea8a8aca36f83eef5623fb9e6669a90c37336"
+selection = "All declared units; failures remain unavailable"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-tracking-curves.png"
+sha256 = "a39a807310270ffaf1b155a1f62151c8edcab5f145692c3a23c3769ed760b1fc"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-tracking-contrasts.png"
+sha256 = "deb494436df1cf5e3a5792498e7837415d6ebb82536aa6d77ab7ced6fb461f7b"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-tracking-outcomes.csv"
+sha256 = "196f34c701180c40f0e4570f8937bf6cede7bb2f6f0f71aff7537ee8b52259e1"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-tracking-contrasts.csv"
+sha256 = "b794db806d0188d12540b30729d4ee00e70b1fcbd8c7686aa08c1743b0b25d37"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-pong-curves.png"
+sha256 = "01999957da31133b2a52b82b52002e1f8135b17030bbb37dca276e701b1c52c5"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-pong-contrasts.png"
+sha256 = "f8e51981e78cb5ded152d9843393cad786d8953a45343c78bcfabda8566f1eae"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-pong-outcomes.csv"
+sha256 = "2ef8e8aa27528b78babc9b9b10ca432b8f1f5d25b3e867530cb4c69e597392df"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-pong-contrasts.csv"
+sha256 = "6ceb59803b153164df7f551011219a9ac596b8a8ca1c38d8702e877f1a2af871"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-cartpole_plank_easy-curves.png"
+sha256 = "88148a62c12c68eceeaf34eba4a058d54114f59e368608f1dee5a0f2f6795ef4"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-cartpole_plank_easy-contrasts.png"
+sha256 = "7de9e4d741a4ef41f0a27c50abbadc891fa49d0110fa286ebf71439709584925"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-cartpole_plank_easy-outcomes.csv"
+sha256 = "52373090685221d852dd7b0eac934b79e897025cac6935ce69d7d284660cd0f3"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-cartpole_plank_easy-contrasts.csv"
+sha256 = "6a5dc8e32bf618fdbf07d81208a015dc5a06f3dec5d9acfccd2821fe2184221d"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-delayed_cue-curves.png"
+sha256 = "deeb5b94d1f45a829add7299b0bf1acb4bf895d014dda439a680b9b78bed7e0e"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-delayed_cue-contrasts.png"
+sha256 = "8fb3d10710535b89ad08cce92366f8feba41af3bb7ebe1f9dc4e9a28bd476ed5"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-delayed_cue-outcomes.csv"
+sha256 = "a96667caa7523e0b162c70794bcaa8ec1a8da66ac2b1f9ec89ba8e0fccbe5aa4"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-delayed_cue-contrasts.csv"
+sha256 = "b3fe7f48aba4031930fabc3b4b2d90039913091392b4103ed03e09a62a410380"
+
+[[outputs]]
+path = "reports/initialisation-plasticity/assets/final-refinement-history.csv"
+sha256 = "f61298594bf16cc8df711bab63b3688e2c8d92a6936228e398db599bf0764f27"
+
+[[outputs]]
+path = "analyses/results-final.json"
+sha256 = "b8138f35f2a8ed74c2575d2303349b2d8b5cee9c6c73fe9b7d1153e1680ea2cc"

@@ -1,4 +1,4 @@
-"""Ten declared task families and 64 development capacity-probe presets."""
+"""Twelve declared task families and 72 development capacity-probe presets."""
 
 from ._prepare import (
     Definition,

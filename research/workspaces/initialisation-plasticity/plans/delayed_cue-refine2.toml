@@ -1,0 +1,230 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "delayed_cue-refine2"
+operation = "sweep"
+question = "How does initial recurrent weight scale change the contributions of weight and target adaptation across tasks?"
+version = "1"
+evidence = "exploratory"
+diagnostic = false
+
+[[targets]]
+id = "s-0.740082804492-both-adapting"
+label = "both-adapting, scale 0.740083"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.7400828044922853
+lrate_wmat = 1.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.740082804492-targets-adapting"
+label = "targets-adapting, scale 0.740083"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.7400828044922853
+lrate_wmat = 0.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.740082804492-weights-adapting"
+label = "weights-adapting, scale 0.740083"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.7400828044922853
+lrate_wmat = 1.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.740082804492-both-frozen"
+label = "both-frozen, scale 0.740083"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.7400828044922853
+lrate_wmat = 0.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.405360046442-both-adapting"
+label = "both-adapting, scale 0.40536"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.40536004644211027
+lrate_wmat = 1.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.405360046442-targets-adapting"
+label = "targets-adapting, scale 0.40536"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.40536004644211027
+lrate_wmat = 0.0
+lrate_targ = 0.01
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.405360046442-weights-adapting"
+label = "weights-adapting, scale 0.40536"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.40536004644211027
+lrate_wmat = 1.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[[targets]]
+id = "s-0.405360046442-both-frozen"
+label = "both-frozen, scale 0.40536"
+pairing_key = "delayed_cue-worlds"
+construction_key = "delayed_cue-construction"
+mechanism_key = "delayed_cue-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+recurrent_init_scale = 0.40536004644211027
+lrate_wmat = 0.0
+lrate_targ = 0.0
+
+[targets.composition.task]
+kind = "delayed_cue"
+
+[targets.composition.task.options]
+
+[evaluation]
+blocks = 8
+trials_per_block = 4
+warmup = 0
+construction_scope = "block"
+root_seed = 2026100801
+seed_partition = "initialisation-plasticity-exploration-v1"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"

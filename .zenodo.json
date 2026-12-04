@@ -1,0 +1,53 @@
+{
+  "title": "BrainlessLab",
+  "description": "A Python and Quadrants research platform for locally adapting Falandays and SORN reservoirs in declared tasks, with bounded batching, independent numerical checks, task calibration and portable records.",
+  "upload_type": "software",
+  "license": "MIT",
+  "version": "0.5.0",
+  "creators": [
+    {
+      "name": "Bruna, Polyphony"
+    },
+    {
+      "name": "Gaskin, Benjamin"
+    },
+    {
+      "name": "Jackson, Ian"
+    },
+    {
+      "name": "O'Hearn, William"
+    }
+  ],
+  "keywords": [
+    "reservoir computing",
+    "homeostatic plasticity",
+    "spiking neural networks",
+    "STDP",
+    "computational neuroscience",
+    "collective behaviour",
+    "artificial life",
+    "diverse intelligences"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/btgaskin/brainless-lab",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://brainless-lab.com",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.1007/s11571-023-09988-2",
+      "relation": "cites",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.3389/neuro.10.023.2009",
+      "relation": "cites",
+      "scheme": "doi"
+    }
+  ]
+}

@@ -338,7 +338,7 @@ def write_record(
         _json(
             environment / "environment.json",
             {
-                "package_version": "0.4.0",
+                "package_version": "0.5.0",
                 "python_version": platform.python_version(),
                 "platform": sys.platform,
                 "machine": platform.machine(),
@@ -387,7 +387,7 @@ def write_record(
             "id": root.name,
             "kind": result.resolved.request.operation,
             "created_utc": datetime.now(UTC).isoformat(),
-            "package_version": "0.4.0",
+            "package_version": "0.5.0",
             "contract_hash": result.resolved.contract_hash,
             "evidence": result.resolved.request.evidence,
             "trial_status_counts": {

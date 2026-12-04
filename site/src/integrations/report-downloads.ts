@@ -1,10 +1,17 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { loadPublications } from '../lib/reports';
 import { presentReport } from '../lib/report-presentation';
+
+function imageContentType(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return 'image/png';
+}
 
 /** Publish declared downloads after validation; authoring sources remain package data. */
 export default function reportDownloads(): AstroIntegration {
@@ -26,7 +33,7 @@ export default function reportDownloads(): AstroIntegration {
             if (pathname.startsWith(`/report-figures/${report.id}/v${report.revision}/`)) {
               const image = presentReport(report).images.find(image => image.href === pathname);
               if (image) {
-                response.setHeader('Content-Type', image.name.endsWith('.jpg') ? 'image/jpeg' : image.name.endsWith('.webp') ? 'image/webp' : 'image/png');
+                response.setHeader('Content-Type', imageContentType(image.name));
                 response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
                 response.end(image.bytes);
                 return;
@@ -52,7 +59,9 @@ export default function reportDownloads(): AstroIntegration {
         const figures = join(fileURLToPath(dir), 'report-figures', report.id, `v${report.revision}`);
         await mkdir(figures, { recursive: true });
         for (const image of presentReport(report).images) {
-          await writeFile(join(figures, image.name), image.bytes);
+          const target = join(figures, image.name);
+          await mkdir(dirname(target), { recursive: true });
+          await writeFile(target, image.bytes);
         }
       }
     },

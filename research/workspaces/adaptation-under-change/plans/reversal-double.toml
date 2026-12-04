@@ -1,0 +1,243 @@
+format = "brainlesslab-plan"
+format_version = 4
+id = "reversal-double"
+operation = "sweep"
+question = "When a task or network changes mid-trial through hidden rule reversals, timed weight freezing or structural node lesions, when does unsupervised local homeostasis help and when does three-factor reward modulation make a difference?"
+version = "1"
+evidence = "planned"
+diagnostic = false
+
+[[targets]]
+id = "falandays"
+label = "Falandays (adapting, scale 0.3)"
+pairing_key = "reversal-double-worlds"
+construction_key = "reversal-double-falandays-construction"
+mechanism_key = "reversal-double-falandays-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "falandays"
+
+[targets.composition.node.parameters]
+port_wiring = "fixed_degree"
+link_p = 0.1
+input_weight = 1.875
+weight_init_mode = "excitatory"
+recurrent_init_scale = 0.3
+lrate_wmat = 1.0
+lrate_targ = 0.01
+learn_on = true
+
+[targets.composition.task]
+kind = "reversal_adaptation"
+
+[targets.composition.task.options]
+rounds = 96
+cue_ticks = 8
+delay_ticks = 0
+response_ticks = 8
+feedback_ticks = 8
+reversal_range = [
+    24,
+    72,
+]
+num_reversals = 2
+scored_post_rounds = 16
+feedback_mode = "visible"
+
+[[targets]]
+id = "sorn"
+label = "SORN (adapting, budget 1.0)"
+pairing_key = "reversal-double-worlds"
+construction_key = "reversal-double-sorn-construction"
+mechanism_key = "reversal-double-sorn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "sorn"
+
+[targets.composition.node.parameters]
+inhibitory_fraction = 0.2
+p_input = 0.11320754716981132
+p_output = 0.11320754716981132
+ee_row_sum = 1.0
+eta_stdp = 0.001
+eta_ip = 0.001
+learn_on = true
+
+[targets.composition.task]
+kind = "reversal_adaptation"
+
+[targets.composition.task.options]
+rounds = 96
+cue_ticks = 8
+delay_ticks = 0
+response_ticks = 8
+feedback_ticks = 8
+reversal_range = [
+    24,
+    72,
+]
+num_reversals = 2
+scored_post_rounds = 16
+feedback_mode = "visible"
+
+[[targets]]
+id = "lif"
+label = "LIF (unsupervised STDP + IP)"
+pairing_key = "reversal-double-worlds"
+construction_key = "reversal-double-lif-construction"
+mechanism_key = "reversal-double-lif-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "lif"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.1
+w_scale = 0.3
+inh_scale = 4.0
+input_scale = 1.0
+stdp_on = true
+homeostasis_on = true
+eta_stdp = 0.005
+eta_ip = 0.002
+learn_on = true
+
+[targets.composition.task]
+kind = "reversal_adaptation"
+
+[targets.composition.task.options]
+rounds = 96
+cue_ticks = 8
+delay_ticks = 0
+response_ticks = 8
+feedback_ticks = 8
+reversal_range = [
+    24,
+    72,
+]
+num_reversals = 2
+scored_post_rounds = 16
+feedback_mode = "visible"
+
+[[targets]]
+id = "rstdp"
+label = "R-STDP (three-factor + IP)"
+pairing_key = "reversal-double-worlds"
+construction_key = "reversal-double-rstdp-construction"
+mechanism_key = "reversal-double-rstdp-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "rstdp"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+inhibitory_fraction = 0.2
+connectivity = 0.15
+w_scale = 0.35
+inh_scale = 4.0
+input_scale = 1.0
+eta_rstdp = 0.04
+plastic_inputs = true
+homeostasis_on = true
+eta_ip = 0.002
+learn_on = true
+
+[targets.composition.task]
+kind = "reversal_adaptation"
+
+[targets.composition.task.options]
+rounds = 96
+cue_ticks = 8
+delay_ticks = 0
+response_ticks = 8
+feedback_ticks = 8
+reversal_range = [
+    24,
+    72,
+]
+num_reversals = 2
+scored_post_rounds = 16
+feedback_mode = "visible"
+
+[[targets]]
+id = "esn"
+label = "ESN (unplastic control, rho=0.9)"
+pairing_key = "reversal-double-worlds"
+construction_key = "reversal-double-esn-construction"
+mechanism_key = "reversal-double-esn-mechanism"
+controller = "reservoir"
+interventions = []
+
+[targets.composition]
+count = 64
+input_gain = 1.0
+
+[targets.composition.node]
+kind = "esn"
+
+[targets.composition.node.parameters]
+port_mode = "fixed_degree"
+port_degree = 6
+spectral_radius = 0.9
+leak_rate = 0.3
+input_scale = 1.0
+connectivity = 0.1
+learn_on = false
+
+[targets.composition.task]
+kind = "reversal_adaptation"
+
+[targets.composition.task.options]
+rounds = 96
+cue_ticks = 8
+delay_ticks = 0
+response_ticks = 8
+feedback_ticks = 8
+reversal_range = [
+    24,
+    72,
+]
+num_reversals = 2
+scored_post_rounds = 16
+feedback_mode = "visible"
+
+[evaluation]
+blocks = 16
+trials_per_block = 4
+warmup = 0
+construction_scope = "block"
+root_seed = 5202
+seed_partition = "adaptation-under-change-v1"
+
+[numerics]
+dtype = "float64"
+fast_math = false
+reduction = "ordered"
+rng = "philox-host-v1"

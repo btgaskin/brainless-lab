@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.5.0
+
+BrainlessLab 0.5.0 expands the scientific model and task suite, introduces a CPU/NumPy
+prototype node adapter, adds `cuda` backend support and platform qualification tooling,
+and moves published reports to lean `format_version = 2` deterministic-reconstitution
+bundles.
+
+### Models and prototype extensibility
+
+- Add **ESN** (`esn`, `ESNConfig`): unplastic discrete-time leaky `tanh` Echo State
+  Network with exact spectral-radius scaling and `[0, 1]` direct effector mapping.
+- Add **LIF** (`lif`, `LIFConfig`): discrete-time Dale's-law Leaky Integrate-and-Fire
+  E/I spiking network serving both as a static spiking baseline and with optional
+  pair-based E→E STDP, Vogels–Sprekeler I→E iSTDP, homeostatic intrinsic threshold
+  plasticity and excitatory row-sum normalisation.
+- Add **R-STDP** (`rstdp`, `RSTDPConfig`) and an explicit online scalar `task.modulator`
+  seam: three-factor eligibility-trace plasticity modulated by online task feedback
+  (`tracking`, `pong`, `cartpole_plank_easy`, visible-feedback `reversal_adaptation`),
+  strictly zero on non-feedback episodic probes and continuous RC tasks.
+- Centralise compiled model dispatch, memory admission and intervention validation in
+  `brainlesslab.models._registry`.
+- Add the CPU-only unqualified **NumPy Prototype Node Adapter** (`PrototypeNode`,
+  `PrototypeNodeProtocol`, `PrototypeModelBatch`, `simulate_prototype()` and
+  `python/examples/custom_numpy_node.py`), permanently tagging provenance with
+  `prototype_unqualified = True` and rejecting GPU execution or `confirmed`/`promoted`
+  evidence states.
+
+### Tasks, interventions and offline analysis
+
+- Add canonical continuous reservoir-computing benchmarks **`narma10`** (Atiya–Parlos
+  10th-order NARMA) and **`linear_memory_capacity`** (Jaeger linear memory capacity),
+  with offline targets isolated from online reservoir drive and `recording="rc_states"`.
+- Add leakage-free whole-trial continuous ridge evaluation (`decode_continuous`,
+  `ContinuousTrial`, `ContinuousDecoderResult`) with fit-only standardisation,
+  validation-only regularisation selection, unclipped `1 - NRMSE`, per-lag $r^2(k)$
+  curves and shifted-target permutation nulls.
+- Expand `reversal_adaptation` from 1 to 9 preset difficulty cells (bringing
+  `capacity_probe_presets()` from 64 to **72** cells across 7 probe families) with
+  configurable `num_reversals`, `scored_post_rounds`, `delay_ticks` and `feedback_ticks`.
+- Extend `Intervention` with deterministic `lesion_nodes` and `lesion_weights` verbs
+  requiring a finite `fraction` in `(0, 1)`, implemented across all five compiled models.
+
+### Backends, qualification and portability
+
+- Add `cuda` (`float64` via Quadrants `data64` extension check, plus `float32`) across
+  `ExecutionSpec`, `backend.py`, `calibration.py`, `cli.py` and backend qualification
+  examples. CUDA qualification remains pending a measured Linux CUDA GPU receipt.
+- Add `python/examples/qualify_platform.py`, `.github/workflows/qualify-cuda.yml` and
+  updated cross-platform CI workflows uploading per-platform CPU qualification receipts.
+- Fix macOS-specific temporary cache path assumptions in `test_tasks.py` and include
+  `.dll` files in `runtime_fingerprint()` for Windows portability.
+
+### Lean v2 publications, reconstitution and site discoverability
+
+- Introduce `format_version = 2` / `renderer_version = 3` report publications
+  (`LOCAL_PUBLICATION_LIMIT = 5 MiB`, no committed `.zip` blobs or duplicated base64
+  images), optional HTTPS SHA-256-pinned `external_artefacts` (`github-release`, `r2`,
+  `zenodo`), `--verify-external` trusted verification and
+  `brainlesslab report reconstitute` for deterministic local re-execution and summary
+  verification.
+- Unify canonical site URLs on `https://brainless-lab.com`, fix generated OG social
+  cards for report pages, add `robots.txt`, `llms.txt`, filtered sitemaps and
+  Schema.org JSON-LD metadata, and remove legacy Julia-only files and dead site
+  components from `main` HEAD (all historical artefacts remain permanently addressable
+  at `julia-v0.3-final` / `d0fc756d`).
+- Add complete PyPI/Zenodo metadata (`pyproject.toml`, `.zenodo.json`), community
+  templates and updated `CITATION.cff` references.
+
 ## 0.4.0 — release candidate
 
 BrainlessLab 0.4.0 replaces the maintained Julia implementation with a Python and

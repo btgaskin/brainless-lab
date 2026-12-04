@@ -9,20 +9,32 @@ The package lives under `python/src/brainlesslab/`.
 
 ## Numerical and architecture boundaries
 
-CPU64 uses strict ordered float64 arithmetic and is the reference policy.
-Metal requires explicit float32 numerics and separate backend qualification.
-CPU32 equation checks do not qualify Metal32.
+| Backend | Supported dtypes | Qualification status |
+| --- | --- | --- |
+| `cpu` | `float64` (reference), `float32` | Local macOS arm64 CPU64/CPU32 receipts recorded; Ubuntu x64 and Windows x64 CI checks configured |
+| `metal` | `float32` only | Local macOS arm64 Metal32 short-trajectory conformance receipt recorded |
+| `cuda` | `float64` (requires `data64`), `float32` | Implemented; qualification pending a measured Linux CUDA GPU receipt |
 
-The CI matrix requests CPU checks on Ubuntu 24.04 x64, Windows 2022 x64 and
-macOS 14 arm64. These are configured architecture gates. Actual CI receipts establish
-what passed; configuration alone does not qualify those platforms.
-No CUDA, Vulkan, Linux arm64 or Windows arm64 qualification is claimed.
+CPU64 uses strict ordered `float64` arithmetic and is the reference policy.
+Metal requires explicit `float32` numerics and separate backend qualification.
+CUDA supports both `float64` (checking Quadrants `data64` extension support before
+initialisation) and `float32`; it is implemented in `specs.py`, `backend.py`,
+`calibration.py`, `cli.py` and `.github/workflows/qualify-cuda.yml`, with qualification
+pending an actual measured Linux CUDA GPU receipt. CPU32 equation checks do not qualify
+Metal32 or CUDA.
+
+The CI matrix requests CPU checks and platform receipts on Ubuntu 24.04 x64,
+Windows 2022 x64 and macOS 14 arm64. These are configured architecture gates. Actual CI
+receipts establish what passed; configuration alone does not qualify those platforms.
+No Vulkan, Linux arm64 or Windows arm64 qualification is claimed.
 
 ### Recorded local checks
 
-The [7 October 2026 qualification receipts](https://github.com/btgaskin/brainless-lab/blob/main/docs/python/qualification/README.md)
-describe one macOS arm64 host with Python 3.12.13 and Quadrants 1.3.3. They are
-bounded software checks, not qualification of every CPU architecture or study evidence.
+The [qualification receipts](https://github.com/btgaskin/brainless-lab/blob/main/docs/python/qualification/README.md)
+document the recorded macOS arm64 host checks (Python 3.12.13, Quadrants 1.3.3) and
+single-command runbooks for Linux CPU, Windows CPU, macOS Metal and Linux CUDA
+qualification via `python/examples/qualify_platform.py`. Recorded receipts are bounded
+software checks, not qualification of every architecture or study evidence.
 
 | Receipt | What it establishes |
 | --- | --- |
@@ -31,7 +43,7 @@ bounded software checks, not qualification of every CPU architecture or study ev
 | [Development execution](https://github.com/btgaskin/brainless-lab/blob/main/docs/python/qualification/runtime.json) | Completed local plans and bounded decoding checks; not confirmed task performance |
 
 These receipts retain their original tested source and counts. A changed release
-needs fresh checks. Configured CI on another architecture remains pending until
+needs fresh checks. Configured CI on another architecture or GPU remains pending until
 its actual run passes.
 
 ```bash
@@ -48,17 +60,31 @@ Use the [performance guide](/python/performance/) to plan those measurements.
 
 ## Active scope
 
-Falandays and SORN have separate equation and conformance boundaries.
-Historical Falandays validation does not transfer automatically to Python.
-SORN software checks do not establish authors-code trajectory parity or biological validity.
+Five compiled Quadrants models are supported: `falandays`, `sorn`, `esn`, `lif` and
+`rstdp`. Each has its own equation and conformance boundary. Historical Falandays
+validation does not transfer automatically to Python. Software checks for SORN, ESN,
+LIF and R-STDP establish implementation conformance, not authors'-code trajectory
+parity or biological validity.
 
-The active tasks include three physical control tasks, delayed cue and six additional
-capacity-probe families. The library has 64 difficulty cells across delayed cue and
-those six families. Availability is experimental software
-readiness, not confirmed cognition or learning.
+The CPU/NumPy [`PrototypeNode` adapter](/handbook/extending/#prototype-a-custom-rule-in-numpy)
+(`simulate_prototype()`) supports exploratory custom rules in pure Python and NumPy.
+Prototype runs are strictly CPU-only, permanently tagged `prototype_unqualified = True`
+in result metadata, and cannot confer `confirmed` or `promoted` evidence.
 
-Dense model storage is the baseline. Batching and recording are bounded.
-A sparse mask does not make the runtime a sparse implementation.
+Twelve task families are supported:
+
+- three physical control tasks (`tracking`, `pong`, `cartpole_plank_easy`);
+- seven capacity-probe families (`delayed_cue`, `recall_interference`, `delayed_xor`,
+  `evidence_accumulation`, `context_integration`, `temporal_order`,
+  `reversal_adaptation`) spanning 72 preset difficulty cells (including nine
+  `reversal_adaptation` cells);
+- two canonical continuous reservoir-computing benchmarks (`narma10` and
+  `linear_memory_capacity`), paired with `recording="rc_states"` and offline
+  `decode_continuous()`.
+
+Software support describes implemented task contracts, not confirmed learning or
+cognitive ability. Dense model storage is the baseline. Batching and recording are
+bounded. A sparse mask does not make the runtime a sparse implementation.
 
 ## Workspaces, reports and sharing
 
@@ -68,9 +94,12 @@ Status provides bounded context. Checks verify declared references and artefact 
 they do not execute a scientific study or accept a result.
 
 [Static reports](/reference/experiment-reports/) select recorded statistics and
-separately executed analyses. Offline HTML includes its figures, tables and styling.
-Publication revisions retain declared replication material, complete renderer source
-and optional original run-data supplements within a 25 MiB total cap.
+separately executed analyses. Version 2 publications (`format_version = 2`,
+`renderer_version = 3`) store lightweight specification bundles, local raster assets
+and manifest checksums in Git within `LOCAL_PUBLICATION_LIMIT = 5 MiB` for
+deterministic local reconstitution (`brainlesslab report reconstitute`), with optional
+HTTPS SHA-256-pinned `external_artefacts` links (GitHub Releases, Cloudflare R2 or
+Zenodo). Earlier version 1 revisions retain self-contained archives within a 25 MiB cap.
 [Sharing](/handbook/share-results/) uses the existing website and human contribution review.
 
 The runner captures v3 source, plans, settings and declared external inputs before
@@ -80,24 +109,24 @@ a separate completed execution. Its receipt covers trial outcomes, summaries and
 recorded contrasts under declared tolerances; it does not verify every internal state.
 
 There is no job scheduler, automatic checkpoint recovery, arbitrary executable report
-plugin, notebook execution, external archive service or automatic scientific acceptance.
-Report checks cannot prove arbitrary analysis code has no undeclared dependencies.
-Omitted original data is unavailable for independent reanalysis unless it is retained
-in another declared part. Numerical comparison does not establish scientific acceptance.
-A report's rerun flag requires matching supported receipts for
-every selected originating record, with both full records retained as supplements.
-It does not establish reanalysis or full-trajectory agreement.
+plugin, notebook execution, managed external archive service or automatic scientific
+acceptance. Report checks cannot prove arbitrary analysis code has no undeclared
+dependencies. Omitted original data is unavailable for independent reanalysis unless
+reconstituted or retained in a declared external archive. Numerical comparison does not
+establish scientific acceptance. A report's rerun flag requires matching supported
+receipts for every selected originating record, with both full records retained as
+supplements. It does not establish reanalysis or full-trajectory agreement.
 
 ## Deliberate exclusions
 
-General body composition, heterogeneous ecological populations, broad node registries,
-evolution, general autodiff, durable checkpoint/resume and distributed execution are
-not implemented in this release. Historical implementation capabilities remain available only
-at their original source revision.
+General body composition, heterogeneous ecological populations, broad dynamic node
+registries, evolution, general autodiff, durable checkpoint/resume and distributed
+execution are not implemented in this release. Historical implementation capabilities
+remain available only at their original source revision.
 
 The website plays generated Quadrants development recordings. It has no TypeScript
 neural or world equations, live parameter tuning or claim of learning from a selected case.
 
 Accepted research records and historical benchmark tables retain their own provenance.
 The rewrite neither reruns nor promotes them. Continue with
-[implementation exercises](/python/learning/) and [research](/research/catalogue/).
+[implementation exercises](/python/learning/) and [published research](/research/).

@@ -1,0 +1,111 @@
+name: Qualify CUDA backend
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner_label:
+        description: Comma-separated runner labels or JSON array of labels for the CUDA host
+        required: true
+        default: self-hosted,linux,x64,cuda
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualify-cuda
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Resolve CUDA runner labels
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      labels: ${{ steps.parse.outputs.labels }}
+    steps:
+      - id: parse
+        env:
+          RUNNER_LABEL: ${{ inputs.runner_label }}
+        run: >-
+          python3 -c "import json, os;
+          raw = os.environ['RUNNER_LABEL'].strip();
+          labels = json.loads(raw) if raw.startswith('[') else [s.strip() for s in raw.split(',') if s.strip()];
+          assert labels, 'runner_label must not be empty';
+          open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8').write(
+          'labels=' + json.dumps(labels) + '\n')"
+
+  qualify-cuda:
+    name: CUDA / Python 3.12 / float64 and float32
+    needs: prepare
+    runs-on: ${{ fromJSON(needs.prepare.outputs.labels) }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: '0.11.2'
+          enable-cache: true
+      - name: Install locked Python environment
+        run: uv sync --locked --group dev --extra reports --python 3.12
+      - name: Build Python distribution
+        run: uv build
+      - name: Locate built wheel
+        run: >-
+          uv run python -c "import os, pathlib;
+          wheels = sorted(pathlib.Path('dist').glob('brainlesslab-*.whl'));
+          assert len(wheels) == 1, wheels;
+          open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8').write(
+          f'BRAINLESSLAB_TEST_WHEEL={wheels[0].resolve()}\n')"
+      - name: CUDA pytest suite
+        env:
+          BRAINLESSLAB_REQUIRE_CUDA: '1'
+        run: uv run pytest -m cuda
+      - name: CPU64 versus CUDA64 conformance
+        run: >-
+          uv run python python/examples/qualify_backends.py
+          artifacts/conformance-cuda-float64
+          --reference cpu
+          --target cuda
+          --dtype float64
+      - name: CPU32 versus CUDA32 conformance
+        run: >-
+          uv run python python/examples/qualify_backends.py
+          artifacts/conformance-cuda-float32
+          --reference cpu
+          --target cuda
+          --dtype float32
+      - name: CUDA64 task null calibrations
+        run: >-
+          uv run python python/examples/generate_calibrations.py
+          artifacts/calibrations-cuda-float64
+          --backends cuda
+          --dtype float64
+      - name: CUDA32 task null calibrations
+        run: >-
+          uv run python python/examples/generate_calibrations.py
+          artifacts/calibrations-cuda-float32
+          --backends cuda
+          --dtype float32
+      - name: Emit CUDA64 platform qualification receipt
+        run: >-
+          uv run python python/examples/qualify_platform.py
+          --backend cuda
+          --dtype float64
+          --skip-pytest
+          --wheel "${{ env.BRAINLESSLAB_TEST_WHEEL }}"
+          --output artifacts/qualification-receipt-linux-x64-cuda-float64.json
+      - name: Emit CUDA32 platform qualification receipt
+        run: >-
+          uv run python python/examples/qualify_platform.py
+          --backend cuda
+          --dtype float32
+          --skip-pytest
+          --wheel "${{ env.BRAINLESSLAB_TEST_WHEEL }}"
+          --output artifacts/qualification-receipt-linux-x64-cuda-float32.json
+      - name: Upload CUDA qualification receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualification-receipts-cuda
+          path: artifacts/

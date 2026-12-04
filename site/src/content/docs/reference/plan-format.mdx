@@ -73,9 +73,9 @@ use each task's default. Python API defaults are the same as portable-plan defau
 | `numerics` | `dtype="float64"`, `fast_math=false`, `reduction="ordered"`, `rng="philox-host-v1"` |
 | `targets` | Required unique `id`; `label=""`, `pairing_key="paired-worlds"`, `construction_key="paired-construction"`, `mechanism_key="paired-mechanism"`, `controller="reservoir"`, no interventions |
 | `targets.composition` | `count=200`, `input_gain=1.0` |
-| `targets.composition.node` | `kind="falandays"`; `parameters` table defaults to empty |
-| `targets.composition.task` | `kind="delayed_cue"`; `options` table defaults to empty |
-| `targets.interventions` | Array of tables with required `tick` and `verb` |
+| `targets.composition.node` | `kind="falandays"` (`falandays`, `sorn`, `esn`, `lif` or `rstdp`); `parameters` table defaults to empty |
+| `targets.composition.task` | `kind="delayed_cue"` (12 declared task families); `options` table defaults to empty |
+| `targets.interventions` | Array of tables with required `tick` and `verb`, plus required `fraction` in `(0, 1)` for `lesion_nodes` and `lesion_weights` |
 
 Operations are `profile`, `sweep`, `ablate`, `benchmark` and `calibrate`. The development
 runner accepts `planned`, `exploratory`, `tuned`, `frozen` and `retired` evidence states;
@@ -99,19 +99,29 @@ Add interventions after the target's task options, for example:
 [[targets.interventions]]
 tick = 16
 verb = "freeze_weights"
+
+[[targets.interventions]]
+tick = 1000
+verb = "lesion_nodes"
+fraction = 0.25
 ```
 
-The supported verbs are `freeze_weights`, `freeze_plasticity`, `blind_input` and
-`shuffle_input`. They require a reservoir controller and a valid tick within the
-horizon. Redundant interventions and changes that cannot affect the configured
-mechanism are rejected. Read [paired comparisons](/tutorials/compare-conditions/)
-before treating an intervention as a causal control.
+The supported verbs are `freeze_weights`, `freeze_plasticity`, `blind_input`,
+`shuffle_input`, `lesion_nodes` and `lesion_weights`. They require a reservoir
+controller and a valid tick within the horizon. `lesion_nodes` and `lesion_weights`
+require a finite `fraction` strictly between `0` and `1`, deriving deterministic
+per-block masks from the block's Philox stream; the other four verbs reject `fraction`.
+Redundant interventions and changes that cannot affect the configured mechanism (such
+as freezing an unplastic `esn`) are rejected. Read
+[paired comparisons](/tutorials/compare-conditions/) before treating an intervention as
+a causal control.
 
 ## Keep execution choices separate
 
-`ExecutionSpec` controls backend, batch size, managed memory, cache, thread count and
-recording. These choices do not belong in the scientific TOML plan and must not
-silently shorten a task or reduce the declared node count.
+`ExecutionSpec` controls backend (`cpu`, `metal` or `cuda`), batch size, managed memory,
+cache, thread count and recording (`summary`, `probe_events`, `replay` or `rc_states`).
+These choices do not belong in the scientific TOML plan and must not silently shorten a
+task or reduce the declared node count.
 
 `read_plan(path)` and `write_plan(plan, path)` provide the Python boundary.
 Profile, sweep, ablation, benchmark and calibration use the same plan schema.

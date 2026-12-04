@@ -1,54 +1,91 @@
 ---
 title: Learn the implementation
-description: Inspect equations, compilation, cache behaviour and execution boundaries.
+description: Six exercises covering model equations, batch identity, compilation, measurement, portability and upstream bug reduction.
 ---
 
+Use these six exercises to connect a software question with an observable result.
+Start with the locked development environment. Numerical and timing checks develop
+implementation judgement; they remain separate from learning or biological claims.
 
-These exercises develop implementation judgement. They do not produce learning or biological evidence.
-
-## Compare equations before timing
-
-Run the focused model tests with the locked environment:
+## 1. Explain an update before optimising it
 
 ```bash
 uv sync --locked --group dev
-uv run pytest python/tests/test_sorn.py
-uv run pytest python/tests/test_falandays.py
+uv run pytest python/tests/test_falandays.py python/tests/test_sorn.py
 ```
 
-Read the independent NumPy equations beside the Quadrants kernels. Follow old-state inputs, threshold equality, plasticity order and destination/source orientation. Change a copied toy example and explain the expected difference before running it. Do not alter immutable fixtures or accepted records.
+Read the independent NumPy equations beside the Quadrants kernels. Follow old-state
+inputs, destination/source orientation, threshold equality and plasticity order.
+Predict a toy update before running it. Preserve immutable reference fixtures and
+accepted records.
 
-A passing equation test establishes its declared software boundary. It does not establish a trained capability or parity with every historical task run.
+Passing equation tests establish their declared software boundary. They do not
+establish performance on a new task or parity with every historical run.
 
-## Separate kernel compilation from execution
-
-Use the [performance guide](/python/performance/) for the bounded measurement
-procedure and work-count checks before starting these exercises.
-
-Run one small CPU composition, then repeat the warmed call with the same rank and dtype. Record first-call latency separately from warmed time. Change batch size and node count without changing rank. Inspect which kernels compile again, and relate this to the typed ndarray bundles and runtime dimensions.
-
-Quadrants exposes compiler diagnostics through `qd.init(print_ir=True)` and cache settings. Use these in a scratch process, because runtime initialisation is process-wide. Compare the IR for destination-owned reductions with a deliberately copied scalar example. The [Quadrants guide](https://genesis-embodied-ai.github.io/quadrants/user_guide/index.html) is the source for supported diagnostic options.
-
-Compare first-result latency with an empty application cache and repeated evaluations
-with a populated cache. These include construction and transfers; use compiler traces
-to isolate compilation. Preserve the exact Quadrants version, backend, dtype, thread
-count and fast-math policy. A faster float32 run does not qualify float32 numerics.
-
-## Find host costs and transfer boundaries
-
-Profile a bounded example with [py-spy](https://github.com/benfred/py-spy):
+## 2. Follow scientific identity through batching
 
 ```bash
-uv run --with py-spy py-spy record -o profile.svg -- \
-  python -m brainlesslab.cli run python/plans/delayed-cue.toml --root scratch-records
+uv run pytest python/tests/test_specs_random.py python/tests/test_evaluation.py
 ```
 
-Inspect construction, random-tape preparation, host/device copies, Python launch overhead and record writing. py-spy samples host stacks; it does not resolve GPU kernel time.
+Compare world, wiring and mechanism IDs across batch partitions. Explain why a display
+label or physical device slot cannot define a random stream. Follow full reset,
+inactive worlds, early termination and permanent numerical-failure masks.
 
-On macOS, attach Instruments to the Python process. Compare Time Profiler and Metal System Trace where the installed tools support them. Record signposts or explicit timestamps around construction, compilation and scored execution. Read [Apple's Instruments guide](https://developer.apple.com/documentation/xcode/improving-your-app-s-performance) before interpreting GPU and CPU overlap.
+Expect identical declared scientific work across supported batch partitions. Ticks and
+nodes still do not become independent replications.
 
-## Explore backend tools within the supported boundary
+## 3. Inspect compilation and cache reuse
 
-NVIDIA Nsight and RenderDoc are later exercises for an explicitly supported backend or upstream Quadrants example. This BrainlessLab release does not qualify CUDA, Vulkan or RenderDoc capture. Do not add a backend label or checkpoint/autodiff claim merely because upstream has a related feature.
+```bash
+uv run pytest python/tests/test_compilation.py
+```
 
-Read the [Quadrants source](https://github.com/Genesis-Embodied-AI/quadrants) for compiler extensions and submit a minimal reproducer upstream when a compiler issue is isolated. General automatic differentiation, durable checkpoint/resume, distributed execution and broad model registries remain outside this release. See [platform limits](/platform-limits/).
+Follow the frozen ndarray bundle fields and static family/mode choices. Change array
+dimensions or runtime scalar values in a copied toy example, then compare compiled
+counts against a static-mode change. Counts detect specialisation; they do not prove
+a cache hit.
+
+For compiler IR, use a separate scratch process with `qd.init(print_ir=True)` because
+runtime initialisation is process-wide. Read the
+[Quadrants guide](https://genesis-embodied-ai.github.io/quadrants/user_guide/index.html)
+for supported diagnostic options, and record the exact Quadrants version, backend,
+dtype, thread count and fast-math policy.
+
+## 4. Measure a complete workload
+
+Use the [performance guide](/python/performance/) for the maintained timing boundaries,
+fixed-work batch matrix, host/native profiling tools (`py-spy` and Instruments) and
+memory accounting.
+
+Collect unprofiled timings separately from profiler traces. Keep total trials fixed
+across batch capacities, inspect actual admitted work counts, and note that a faster
+`float32` run does not qualify `float32` numerics.
+
+## 5. Make a result portable
+
+```bash
+uv build
+BRAINLESSLAB_TEST_WHEEL=dist/brainlesslab-0.4.0-py3-none-any.whl uv run pytest python/tests/test_records.py
+```
+
+Inspect the submitted and resolved plan, seed table, trial rows, source archive,
+lockfile and checksums in a new record. Read the installed-wheel test and explain
+which inputs another machine needs to repeat the run. A portable record is not a
+resumable device checkpoint.
+
+## 6. Reduce a compiler issue
+
+```bash
+uv run python docs/python/upstream/ndarray_aliasing.py --backend cpu --dtype float64
+```
+
+This standalone script imports Quadrants without BrainlessLab. Compare both argument
+paths against the expected array, then read
+[`docs/python/upstream/issue-draft.md`](https://github.com/btgaskin/brainless-lab/blob/main/docs/python/upstream/issue-draft.md)
+for the measured version, workaround and scope of the explanation.
+
+A useful upstream contribution needs a minimal reproducer, a clear expected contract,
+a regression test and maintainer agreement. Keep issue triage, local workarounds and
+accepted upstream fixes distinct. Read [platform limits](/platform-limits/) for
+unsupported backends, checkpointing and autodiff boundaries.

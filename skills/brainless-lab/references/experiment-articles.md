@@ -1,11 +1,12 @@
 # Experiment articles in the docs
 
 The exported report is the public article, listed automatically at `/research/`.
-Keep Research navigation to Articles and Contribute. Use ordinary related-work
-links for follow-ups and replications, and keep proposed investigations within an
-article's further-work discussion. The current links live in `RelatedResearch.astro`.
-Retain methods and uncertainty in the article; version and reproduction metadata
-belong in its expandable Data and code details.
+Keep Research navigation to Articles and Contribute. Drive article grouping, ordering
+and cross-study links from publication metadata (`tier`, `display_order`, `summary`,
+`related_reports` and `further_work` in `release.json`) rather than hardcoding study
+IDs in `ResearchArticles.astro` or `RelatedResearch.astro`. Retain methods and
+uncertainty in the article; deterministic reconstitution commands, external archive
+links and version metadata belong in the Data and code panel.
 
 An optional overview can synthesise several articles. The first worked example is
 `site/src/content/docs/experiments/initialisation-plasticity.mdx`.
@@ -50,9 +51,14 @@ methods where useful. Preparing a dated draft does not establish deployment.
 Use the existing evidence vocabulary: planned, exploratory, tuned, frozen,
 confirmed, promoted or retired. Publication alone does not change evidence state.
 
-The article list reads exported titles and authors. Give each report a concise
-description of its question or finding. An optional overview is an additional
-reading route; readers can open the full article directly from the list.
+The article list reads exported `title`, `authors`, `summary` (falling back to
+`description`), `tier` (`flagship` or `background`) and `display_order`. Give each
+report a concise summary of its question or finding, place flagship investigations in
+the main list and tag exploratory or earlier pilot studies as `background`. Declare
+`related_reports` (`id`, `label`, optional `note` and `revision`) and `further_work`
+in the report metadata so `RelatedResearch.astro` renders them automatically without
+editing Astro components. An optional overview is an additional reading route; readers
+can open the full article directly from the list.
 Keep historical entries labelled under History. Link an explicit report revision
 so subsequent exports do not silently change the article's supporting evidence.
 
@@ -81,7 +87,8 @@ import ReportFigure from '../../../components/ReportFigure.astro';
 ```
 
 The component resolves a named view in the validated publication, uses the shared
-content-hashed image routes and fails the build for a missing report or view.
+figure routes (extracted content-hashed bytes for v1 exports or validated local
+`assets/` for v2 exports) and fails the build for a missing report or view.
 Choose raster figure views. Preserve their analysis, uncertainty and axis meaning.
 Follow [report presentation](report-presentation.md) for chart styling.
 
@@ -89,10 +96,13 @@ Follow [report presentation](report-presentation.md) for chart styling.
 
 Run site tests, typecheck and build from `site/`. Inspect the resulting article at
 desktop and narrow widths in light and dark themes. Check the byline, headings,
-figure loading, full-size links and pinned report/download routes.
+figure loading, full-size links, deterministic reconstitution command, external archive
+checksums (when declared) and pinned report/download routes.
 
-Include the complete linked `research/reports/ID/vN/` packages in the publication
-change, including authoring material and declared supplements. Local ignored run
+Include the complete lightweight `research/reports/ID/vN/` packages in the publication
+change (`release.json`, `article.json`, `authoring/`, `assets/`, `spec-bundle/`). For
+v2 exports, keep bulky run archives out of Git and pin any optional external archives
+in `external_artefacts` by HTTPS URL, byte size and SHA-256. Local ignored run
 directories cannot supply a clean checkout. Inspect Git status for untracked
 dependencies. Inspect the staged diff and outgoing commit list; keep unrelated
 workspace changes separate. Before pushing, build a clean checkout of the intended

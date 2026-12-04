@@ -23,11 +23,15 @@ examples/output/
 
 # Local working notes, not part of the public contribution
 /reviews/
+# Local grant application sources and submission PDFs
+/grant/
+/output/pdf/cc-*.pdf
 /.wrangler/
 /.claude/
 /.codex/
 /site/node_modules/
 /site/dist/
+/site/.wrangler/
 
 # Internal development notes — kept local, not part of the public repo
 /dev/

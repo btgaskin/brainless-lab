@@ -1,0 +1,79 @@
+format = "brainlesslab-workspace"
+format_version = 1
+id = "cross-model-baselines"
+title = "Cross-model baselines: closed-loop control and dynamical capacity"
+question = "How do locally adapting reservoirs (Falandays, SORN) compare against canonical unplastic (ESN) and spiking (LIF static and plastic) baselines across closed-loop physical control (Tracking, Pong) and offline-decoded dynamical capacity (NARMA-10, Linear Memory Capacity)?"
+authors = [
+    "Ben Gaskin",
+]
+tags = [
+    "cross-model",
+    "baselines",
+    "falandays",
+    "sorn",
+    "esn",
+    "lif",
+    "closed-loop",
+    "dynamical-capacity",
+    "exploratory",
+]
+records_directory = "records"
+
+[[references]]
+id = "tracking"
+kind = "plan"
+path = "plans/tracking.toml"
+sha256 = "af2aff22033e8b37f21bd6fde956081ff9dc28e365c7c548a3c741e86b7597f7"
+
+[[references]]
+id = "pong"
+kind = "plan"
+path = "plans/pong.toml"
+sha256 = "54d8d7d57cdce91f1637d6a399afe1801b12bd47d10daa36f62c3cef11e56523"
+
+[[references]]
+id = "narma10"
+kind = "plan"
+path = "plans/narma10.toml"
+sha256 = "3201df5e5d072365dd8345e399f45b657ac9b3c1b5bad295a08334c5e684ef85"
+
+[[references]]
+id = "linear-memory-capacity"
+kind = "plan"
+path = "plans/linear-memory-capacity.toml"
+sha256 = "1ce9a888fd18a3f9f1d64c1a7bd8c79fe3c06a6e6bb1f34374bba66e150c6124"
+
+[[references]]
+id = "tracking-20261204T122348Z-c2960fdb"
+kind = "record"
+path = "records/tracking-20261204T122348Z-c2960fdb"
+sha256 = "dce5848a445ada8e3f06b7b0b97485faea5cf304b62d8ce8a6e6d89f7286e8d1"
+
+[[references]]
+id = "pong-20261204T122416Z-93164e5b"
+kind = "record"
+path = "records/pong-20261204T122416Z-93164e5b"
+sha256 = "f380f1f88acaf2fb2f6bd83b61b730f59e63b6ffbed71d2967192a0ce8205f5e"
+
+[[references]]
+id = "narma10-20261204T122547Z-75b369d4"
+kind = "record"
+path = "records/narma10-20261204T122547Z-75b369d4"
+sha256 = "970e5cf2a5697baa3bc27504b31a3b5dfd576731ec7dfe0179f6611af665e1ff"
+
+[[references]]
+id = "linear-memory-capacity-20261204T122615Z-613c8cec"
+kind = "record"
+path = "records/linear-memory-capacity-20261204T122615Z-613c8cec"
+sha256 = "0a0f62f15463043da4a311a7df88bc6b27b179f45be1f326aa9ac464799d345f"
+
+[[references]]
+id = "cross-model-analysis"
+kind = "analysis"
+path = "analyses/analysis.toml"
+sha256 = "b38b1c182b072dbe30c217df6d94aba3a0a44d7a6ff6980b710c791996657723"
+
+[[references]]
+id = "report"
+kind = "report"
+path = "reports/cross-model-baselines"

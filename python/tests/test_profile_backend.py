@@ -162,6 +162,21 @@ def test_invalid_cli_preflight_creates_no_output(profiler, tmp_path, monkeypatch
     assert error.value.code == 2 and not (tmp_path / "profile").exists()
 
 
+@pytest.mark.parametrize("dtype", ["float64", "float32"])
+def test_cuda_cli_flags_accept_float64_and_float32(profiler, tmp_path, dtype):
+    parser = profiler.parser_for()
+    args = parser.parse_args(
+        [str(tmp_path / "profile"), "--dtype", dtype, "--backends", "cpu", "cuda"]
+    )
+    profiler.validate_args(parser, args)
+    assert args.backends == ["cpu", "cuda"] and args.dtype == dtype
+    worker_args = parser.parse_args(
+        [str(tmp_path / "profile"), "--dtype", dtype, "--worker-backend", "cuda"]
+    )
+    profiler.validate_args(parser, worker_args)
+    assert worker_args.worker_backend == "cuda" and worker_args.dtype == dtype
+
+
 def test_short_physical_horizon_requires_explicit_diagnostic(profiler, tmp_path, monkeypatch):
     monkeypatch.setattr(
         profiler, "background_activity", lambda *a: pytest.fail("activity before horizon check")

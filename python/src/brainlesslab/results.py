@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from .analysis import ProbeEvent, ProbeTrial
+from .analysis import ContinuousTrial, ProbeEvent, ProbeTrial
 from .calibration import AdjustedInterval, CalibrationRecord
 from .plans import ResolvedPlan
 from .specs import TaskOutcome
@@ -52,6 +52,7 @@ class EvaluationResult:
     replays: Mapping[str, tuple[Mapping[str, object], ...]] = field(default_factory=dict)
     metadata: Mapping[str, object] = field(default_factory=dict)
     timings: Mapping[str, float] = field(default_factory=dict)
+    continuous_trials: tuple[ContinuousTrial, ...] = ()
 
 
 def task_outcome(result: EvaluationResult) -> TaskOutcome | dict[str, TaskOutcome]:

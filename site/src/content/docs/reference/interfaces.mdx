@@ -7,8 +7,9 @@ description: Follow the boundary from scientific specifications to owned device 
 
 A `CompositionSpec` selects a `NodeSpec`, `TaskSpec`, node count and input gain.
 The task declares receptor and effector widths and neural frames per world tick.
-Resolution checks these values before allocating a model. Scientific specifications
-remain independent of backend, batch size and memory budgets.
+Resolution checks these values before allocating a model, using the explicit internal
+descriptor table in `brainlesslab.models._registry`. Scientific specifications remain
+independent of backend, batch size and memory budgets.
 
 ```python
 from brainlesslab import CompositionSpec, NodeSpec, TaskSpec, profile, resolve
@@ -23,35 +24,50 @@ print(target.n_inputs, target.n_effectors, target.neural_frames)
 Tracking declares 62 receptors, two effectors and one neural frame per world tick.
 Successful resolution establishes compatible configuration; it does not run a trial.
 
-## Construction, stepping and reset
+## Construction, stepping, modulation and reset
 
-Each model constructs owned host arrays from an explicit random generator. A model
-batch owns Quadrants ndarrays; immutable typed bundles refer to this storage.
+Each compiled model constructs owned host arrays from an explicit random generator.
+A `ModelBatch` owns Quadrants ndarrays; immutable typed bundles refer to this storage.
 Ranks remain fixed while batch and node dimensions are runtime values.
 
 A step receives inputs shaped `[batch, receptors]`, noise shaped `[batch, nodes]`
-and an integer active-slot mask. It emits activity, effectors and a finite-state
-flag. Inactive slots must retain their state. SORN accepts the common noise argument
-but does not consume it.
+and an integer active-slot mask. It emits activity, effectors in `[0, 1]` and a
+finite-state flag. Inactive slots must retain their state. Models that do not require
+noise (`sorn`, and `esn`/`lif`/`rstdp` when `noise_std == 0`) accept the common noise
+argument without consuming a drive tape.
 
-Matrices use `[destination, source]` orientation. Each destination computes its
-sum in a declared order. Floating-point atomics are excluded from these reductions.
-The task turns effector values into its command; models contain no task labels or
-task-specific rewards.
+Models exposing `supports_modulation = True` (`rstdp` and modulated `PrototypeNode`
+adapters) also implement `modulate(modulator, active)`, invoked immediately after
+`task.advance()` with the task's device-resident per-slot scalar `task.modulator`.
+Offline diagnostic probe labels never enter `task.modulator` or the online controller.
 
-Full reset restores initial weights, connectivity masks, thresholds or targets,
-dynamic state and plasticity flags. Snapshots copy into owned NumPy storage so a
-later step or reset cannot change an earlier snapshot.
+Matrices use `[destination, source]` orientation. Each destination computes its sum
+in a declared order. Floating-point atomics are excluded from these reductions.
+
+All compiled models support `freeze_weights(active)`, `freeze_plasticity(active)`,
+`lesion_nodes(slot_mask, node_mask)` and `lesion_weights(slot_mask, weight_mask)`.
+Full reset restores initial weights, connectivity masks, eligibility traces,
+thresholds or targets, dynamic state, lesion masks and plasticity flags. Snapshots
+copy into owned NumPy storage so a later step or reset cannot change an earlier
+snapshot.
+
+## CPU/NumPy prototype bridge
+
+`PrototypeModelBatch` wraps a pure Python/NumPy `PrototypeNode` behind the same
+`ModelBatch` surface on CPU only, enforcing strict finiteness, `[0, 1]` effector
+bounds and permanent `prototype_unqualified = True` provenance metadata. See
+[extending the project](/handbook/extending/#prototype-a-custom-rule-in-numpy) for the
+adapter interface and graduation checklist.
 
 ## Verify a changed interface
 
 ```bash
-uv run pytest python/tests/test_sorn.py python/tests/test_falandays.py
+uv run pytest python/tests/test_falandays.py python/tests/test_sorn.py python/tests/test_esn.py python/tests/test_lif.py python/tests/test_rstdp.py python/tests/test_prototype_numpy.py
 ```
 
-Review shape rejection, ownership, reset, inactive-slot behaviour and batch
-independence alongside equation tests. A general third-party registry and arbitrary
-body composition are outside the current interface.
+Review shape rejection, ownership, reset, inactive-slot behaviour, freeze/lesion
+semantics and batch independence alongside equation tests. A general third-party
+dynamic registry and arbitrary body composition are outside the current interface.
 
 Continue with [extending the project](/handbook/extending/) and
 [execution performance](/python/performance/).

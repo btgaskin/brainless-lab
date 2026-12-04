@@ -1,0 +1,76 @@
+# BrainlessLab (v0.5.0)
+
+> Open-source Python and Quadrants research framework for studying locally adapting neural reservoirs in closed-loop control, working-memory and reservoir-capacity tasks without backpropagation or offline-trained online controllers, paired with strict numerical and statistical controls.
+
+- Website: https://brainless-lab.com
+- Repository: https://github.com/btgaskin/brainless-lab
+- Licence: MIT
+- Version: 0.5.0
+- Implementation: Python 3.12, NumPy, Quadrants 1.3.3
+
+## Scientific scope
+
+BrainlessLab separates scientific specifications (`NodeSpec`, `TaskSpec`, `CompositionSpec`, `EvaluationSpec`, `EvaluationTarget`, `Intervention`, `NumericalPolicy`, `Plan`) from hardware execution (`ExecutionSpec`). Every evaluation records explicit Philox seed partitions, full trial resets, native task units, optional null-calibrated scores (retaining negative values), and independent block-level uncertainty.
+
+A completed simulation establishes software execution, not cognition, general capability, or biological fidelity. Equation conformance, backend qualification, and observed task outcomes are reported separately.
+
+## Active neural models
+
+Five compiled Quadrants neural models are implemented:
+
+- **Falandays** (`falandays`): Recurrent reservoir with local synaptic weight adaptation and activity-target homeostasis. https://brainless-lab.com/benchmarks/models/falandays/
+- **SORN** (`sorn`): Self-Organising Recurrent Network with binary E/I spiking dynamics, online STDP, synaptic normalisation, and intrinsic threshold plasticity. https://brainless-lab.com/benchmarks/models/sorn/
+- **ESN** (`esn`): Unplastic discrete-time leaky `tanh` Echo State Network baseline with exact spectral-radius scaling and `[0, 1]` direct effector mapping. https://brainless-lab.com/benchmarks/models/esn/
+- **LIF** (`lif`): Discrete-time Dale's-law Leaky Integrate-and-Fire E/I network supporting both static spiking baselines and optional E→E STDP, Vogels–Sprekeler I→E iSTDP, homeostatic threshold adaptation, and excitatory row normalisation. https://brainless-lab.com/benchmarks/models/lif/
+- **R-STDP** (`rstdp`): Three-factor reward-modulated STDP spiking E/I network combining eligibility traces with online `task.modulator` feedback (strictly zero on non-feedback episodic probes). https://brainless-lab.com/benchmarks/models/rstdp/
+
+For exploratory custom rules in pure Python/NumPy before porting to Quadrants, BrainlessLab provides the strictly CPU-only, permanently unqualified `PrototypeNode` adapter (`simulate_prototype()`, tagged `prototype_unqualified = True`): https://brainless-lab.com/handbook/extending/
+
+## Active task families
+
+Twelve task families are implemented:
+
+- **Physical control (3)**: Tracking (`tracking`), Pong (`pong`), CartPole (`cartpole_plank_easy`).
+- **Capacity probes (7 families, 72 preset difficulty cells)**: Delayed cue (`delayed_cue`, 5), Recall interference (`recall_interference`, 6), Delayed XOR (`delayed_xor`, 4), Evidence accumulation (`evidence_accumulation`, 9), Context integration (`context_integration`, 36), Temporal order (`temporal_order`, 3), Reversal adaptation (`reversal_adaptation`, 9 cells spanning 1–3 reversals, short feedback and delay gaps).
+- **Reservoir capacity benchmarks (2)**: NARMA-10 (`narma10`) and Jaeger Linear Memory Capacity (`linear_memory_capacity`), paired with `ExecutionSpec(recording="rc_states")` and offline leakage-free whole-trial ridge evaluation via `decode_continuous()`.
+
+Timed interventions support `freeze_weights`, `freeze_plasticity`, `blind_input`, `shuffle_input`, `lesion_nodes` (`fraction`), and `lesion_weights` (`fraction`).
+
+Task contracts and native units: https://brainless-lab.com/benchmarks/tasks/
+
+## Core CLI and Python workflow
+
+```bash
+uv sync --locked
+uv run brainlesslab check python/plans/delayed-cue.toml
+uv run brainlesslab run python/plans/delayed-cue.toml --root records
+uv run brainlesslab inspect records/RECORD_ID
+```
+
+For deterministic reconstitution of a `format_version = 2` published report revision (`LOCAL_PUBLICATION_LIMIT = 5 MiB`, optional HTTPS SHA-256-pinned external archives):
+
+```bash
+uv run brainlesslab report reconstitute research/reports/REPORT_ID/vN --output reconstituted
+```
+
+## Qualification boundaries
+
+- **Reference policy**: Strict ordered `float64` on CPU (`cpu`, `float64`).
+- **Metal**: Explicit `float32` arithmetic requiring separate backend qualification (`metal`, `float32`).
+- **CUDA**: Implemented for `float64` (requires Quadrants `data64` extension) and `float32` (`cuda`); qualification pending a measured Linux CUDA GPU receipt.
+- **Supported scope & receipts**: https://brainless-lab.com/platform-limits/
+
+## Research series and key documentation
+
+The flagship research suite at https://brainless-lab.com/research/ progresses from foundational cross-model baselines, through adaptation under non-stationary reversal and lesion change, to deep initialisation and plasticity comparisons.
+
+- Start here: https://brainless-lab.com/start/
+- First simulation tutorial: https://brainless-lab.com/tutorials/first-simulation/
+- Compare conditions: https://brainless-lab.com/tutorials/compare-conditions/
+- Published research articles: https://brainless-lab.com/research/
+- Python API and CLI reference: https://brainless-lab.com/reference/
+- Plan format reference: https://brainless-lab.com/reference/plan-format/
+- Outcomes, calibration, and uncertainty: https://brainless-lab.com/reference/analysis/
+- Experiment reports and v2 reconstitution: https://brainless-lab.com/reference/experiment-reports/
+- Extending & PrototypeNode adapter: https://brainless-lab.com/handbook/extending/
+- Version history (earlier implementation): https://brainless-lab.com/legacy/

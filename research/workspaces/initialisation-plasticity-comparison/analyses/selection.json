@@ -1,0 +1,24 @@
+{
+  "records": [
+    {
+      "id": "falandays-pong-scale-20261013T220136Z-4d0167ed",
+      "path": "records/falandays-pong-scale-20261013T220136Z-4d0167ed",
+      "sha256": "7bf814046abc875928336549a1bdc1a6dc4579aabeb5cd810e3a95d825dd01f7"
+    },
+    {
+      "id": "falandays-tracking-scale-20261013T220422Z-57e6c1f4",
+      "path": "records/falandays-tracking-scale-20261013T220422Z-57e6c1f4",
+      "sha256": "4714556f262a7eef617f4891637de50e7e11d56440e1806648d9f8623378aa9f"
+    },
+    {
+      "id": "sorn-pong-scale-20261013T220510Z-dba1887f",
+      "path": "records/sorn-pong-scale-20261013T220510Z-dba1887f",
+      "sha256": "d4e6efcced56357c081ff5ef111d825ec1d27c6b3970676fcafcd28c753fe44b"
+    },
+    {
+      "id": "sorn-tracking-scale-20261013T220649Z-2b9b03c5",
+      "path": "records/sorn-tracking-scale-20261013T220649Z-2b9b03c5",
+      "sha256": "bb70fda816e0f8ee77de4dc26c9f6f93f41c0c342b3344f29d0cfcdc6fca6046"
+    }
+  ]
+}

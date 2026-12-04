@@ -1,0 +1,80 @@
+format = "brainlesslab-workspace"
+format_version = 1
+id = "adaptation-under-change"
+title = "Adaptation under change: rule reversals, timed freezing and structural lesions"
+question = "When a task or network changes mid-trial through hidden rule reversals, timed weight freezing or structural node lesions, when does unsupervised local homeostasis help and when does three-factor reward modulation make a difference?"
+authors = [
+    "Ben Gaskin",
+]
+tags = [
+    "adaptation",
+    "reversal",
+    "freezing",
+    "lesion",
+    "falandays",
+    "sorn",
+    "lif",
+    "rstdp",
+    "esn",
+    "exploratory",
+]
+records_directory = "records"
+
+[[references]]
+id = "reversal-single"
+kind = "plan"
+path = "plans/reversal-single.toml"
+sha256 = "1ac5651f2614aa986123b174c4a5f8961deb74d99a003536c59f90b583183dd0"
+
+[[references]]
+id = "reversal-double"
+kind = "plan"
+path = "plans/reversal-double.toml"
+sha256 = "98b0bdbf1f63329eeb38037e6570b4540693467597f8588b30eebc21c36d7710"
+
+[[references]]
+id = "tracking-interventions"
+kind = "plan"
+path = "plans/tracking-interventions.toml"
+sha256 = "390632523c43307abd7c0e770ea289da0389ab671591f6b8cf81b7dcdb40d956"
+
+[[references]]
+id = "pong-interventions"
+kind = "plan"
+path = "plans/pong-interventions.toml"
+sha256 = "64d09dfccfaf7454dfd9073823c8eda032659dd59d2b79f52eaddcf755a26464"
+
+[[references]]
+id = "reversal-single-20261204T122000Z-cf33b469"
+kind = "record"
+path = "records/reversal-single-20261204T122000Z-cf33b469"
+sha256 = "63d9b7e5677ba28243d5316a81ff4567c40d25fd8854530bc042278bb6f3d5c9"
+
+[[references]]
+id = "reversal-double-20261204T122010Z-b409667f"
+kind = "record"
+path = "records/reversal-double-20261204T122010Z-b409667f"
+sha256 = "32d3ab24c64d4d639c6acb05e3655e8925a7b5da0147caed0d8cb91aa11ac2e8"
+
+[[references]]
+id = "tracking-interventions-20261204T122027Z-67d18667"
+kind = "record"
+path = "records/tracking-interventions-20261204T122027Z-67d18667"
+sha256 = "52b381e51e60a17bad362528963bcc09bf58eab92050f7361b009a25064c2084"
+
+[[references]]
+id = "pong-interventions-20261204T122037Z-db0f8e6d"
+kind = "record"
+path = "records/pong-interventions-20261204T122037Z-db0f8e6d"
+sha256 = "a211983eb69ebfa84cc4ec554cdeeaf2e2d8e7a1eff2ef4ad024ae563ec75def"
+
+[[references]]
+id = "adaptation-under-change-analysis"
+kind = "analysis"
+path = "analyses/analysis.toml"
+sha256 = "4049fa670acc70e84c246ead0e473c02309eaa211d63e11ef4421b679e6f05b1"
+
+[[references]]
+id = "report"
+kind = "report"
+path = "reports/adaptation-under-change"

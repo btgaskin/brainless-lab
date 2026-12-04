@@ -91,9 +91,10 @@ def compare(left, right):
 def exercise(dtype):
     real = qd.f32 if dtype == "float32" else qd.f64
     backend = os.environ.get("BRAINLESSLAB_FUSION_BACKEND", "cpu")
-    if backend not in ("cpu", "metal") or (backend == "metal" and dtype != "float32"):
-        raise ValueError("fusion tests support CPU float64/float32 or Metal float32")
-    arch = qd.metal if backend == "metal" else qd.cpu
+    arch_map = {"cpu": qd.cpu, "metal": qd.metal, "cuda": qd.cuda}
+    if backend not in arch_map or (backend == "metal" and dtype != "float32"):
+        raise ValueError("fusion tests support CPU/CUDA float64/float32 or Metal float32")
+    arch = arch_map[backend]
     qd.init(
         arch=arch,
         default_fp=real,
@@ -106,7 +107,12 @@ def exercise(dtype):
         raise_on_templated_floats=True,
     )
     actual = qd.lang.impl.current_cfg().arch
-    assert actual == qd.metal if backend == "metal" else actual in (qd.cpu, qd.arm64)
+    expected_arches = {
+        "cpu": (qd.cpu, qd.x64, qd.arm64),
+        "metal": (qd.metal,),
+        "cuda": (qd.cuda,),
+    }
+    assert actual in expected_arches[backend], (backend, actual)
     cases = 0
     for kind in TASKS:
         spec = TaskSpec(kind, OPTIONS.get(kind, {}))
@@ -268,6 +274,28 @@ def test_all_controls_match_unfused_in_fresh_precision_process(dtype, tmp_path):
     environment = os.environ.copy()
     environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
     environment["BRAINLESSLAB_FUSION_CACHE"] = str(tmp_path / dtype)
+    result = subprocess.run(
+        [sys.executable, __file__, "--worker", dtype],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "task/controller pairs" in result.stdout
+
+
+@pytest.mark.cuda
+@pytest.mark.parametrize("dtype", ["float64", "float32"])
+def test_all_controls_match_unfused_on_cuda(dtype, tmp_path):
+    if not qd.lang.misc.is_arch_supported(qd.cuda) and not os.environ.get(
+        "BRAINLESSLAB_REQUIRE_CUDA"
+    ):
+        pytest.skip("CUDA backend is not supported on this host")
+    environment = os.environ.copy()
+    environment["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+    environment["BRAINLESSLAB_FUSION_BACKEND"] = "cuda"
+    environment["BRAINLESSLAB_FUSION_CACHE"] = str(tmp_path / f"cuda-{dtype}")
     result = subprocess.run(
         [sys.executable, __file__, "--worker", dtype],
         env=environment,

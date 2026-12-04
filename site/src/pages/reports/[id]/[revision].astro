@@ -1,20 +1,50 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import RelatedResearch from '../../../components/RelatedResearch.astro';
-import { downloadLabel, latestReports, loadPublications, reportHref, type PublishedReport } from '../../../lib/reports';
+import {
+  downloadLabel,
+  latestReports,
+  loadPublications,
+  reportHref,
+  storageLabel,
+  type PublishedReport,
+} from '../../../lib/reports';
 import { formatBytes, presentReport } from '../../../lib/report-presentation';
+
 export function getStaticPaths() {
-  return loadPublications().map((report) => ({ params: { id: report.id, revision: `v${report.revision}` }, props: { report } }));
+  return loadPublications().map((report) => ({
+    params: { id: report.id, revision: `v${report.revision}` },
+    props: { report },
+  }));
 }
+
 const { report } = Astro.props as { report: PublishedReport };
 const latest = latestReports(loadPublications()).find((entry) => entry.id === report.id)!;
 const isLatest = latest.revision === report.revision;
+const latestCanonical = new URL(
+  reportHref(latest.id, latest.revision),
+  Astro.site ?? 'https://brainless-lab.com',
+).href;
+const head = !isLatest
+  ? [
+      { tag: 'meta' as const, attrs: { name: 'robots', content: 'noindex, follow' } },
+      { tag: 'link' as const, attrs: { rel: 'canonical', href: latestCanonical } },
+    ]
+  : [];
+
 const presentation = presentReport(report);
-const originals = report.downloads.filter(download => download.name.startsWith('run-data-'));
-const order = ['index.html', 'core.zip', 'analysis-data.zip'];
-const primary = report.downloads.filter(download => !download.name.startsWith('run-data-') && download.name !== 'release.json').sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+const originals = report.downloads.filter((download) => download.name.startsWith('run-data-'));
+const order = ['index.html', 'core.zip', 'spec-bundle.json', 'analysis-data.zip'];
+const primary = report.downloads
+  .filter((download) => !download.name.startsWith('run-data-') && download.name !== 'release.json')
+  .sort((a, b) => {
+    const ai = order.indexOf(a.name);
+    const bi = order.indexOf(b.name);
+    return (ai === -1 ? order.length : ai) - (bi === -1 ? order.length : bi);
+  });
+const manifest = report.downloads.find((download) => download.name === 'release.json');
 ---
-<StarlightPage frontmatter={{ title: report.article.title, description: report.article.description, tableOfContents: false, pagefind: isLatest }}>
+<StarlightPage frontmatter={{ title: report.article.title, description: report.article.description, tableOfContents: false, pagefind: isLatest, head }}>
   <article class="experiment-report" data-pagefind-body={isLatest ? '' : undefined} data-pagefind-ignore={isLatest ? undefined : ''}>
     <header class="report-intro">
       {report.article.authors.length > 0 && <p class="report-meta">By {report.article.authors.join(', ')}</p>}
@@ -27,21 +57,67 @@ const primary = report.downloads.filter(download => !download.name.startsWith('r
     </div>
     {presentation.sections.length > 1 && <nav class="report-contents" aria-label="Article sections"><details><summary>In this article</summary><ol>{presentation.sections.map(section => <li><a href={section.href} set:html={section.html} /></li>)}</ol></details></nav>}
     <div class="report-prose" set:html={presentation.body_html} />
-    <RelatedResearch reportId={report.id} />
+    <RelatedResearch report={report} />
     <aside id="report-downloads" class="report-package not-content" aria-label="Report downloads" data-pagefind-ignore>
       <h2>Data and code</h2>
-      <p>Read the article offline or download the supporting material.</p>
-      {report.capabilities.simulation_rerun_specified && <p>The replication download contains instructions and code for repeating the simulations.</p>}
-      <ul class="report-downloads">{primary.map(download => <li><a href={download.href} download>{downloadLabel(download.name)}</a><span>{formatBytes(download.bytes)}</span></li>)}</ul>
+      <p>
+        {report.formatVersion === 2
+          ? 'Reconstitute this study locally from its versioned specification bundle, or inspect its manifest and external archives.'
+          : 'Read the article offline or download the supporting material.'}
+      </p>
+      {report.reconstitution?.command && (
+        <div class="report-reconstitute">
+          <h3>Deterministic reconstitution</h3>
+          <p>Re-run the declared plans and analyses locally from this revision:</p>
+          <pre class="report-reconstitute-cmd"><code>{report.reconstitution.command}</code></pre>
+        </div>
+      )}
+      {report.capabilities.simulation_rerun_specified && !report.reconstitution?.command && (
+        <p>The replication download contains instructions and code for repeating the simulations.</p>
+      )}
+      {primary.length > 0 && (
+        <ul class="report-downloads">
+          {primary.map((download) => (
+            <li>
+              <a href={download.href} download>{downloadLabel(download.name)}</a>
+              <span>{formatBytes(download.bytes)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {report.externalArtefacts.length > 0 && (
+        <div class="report-external">
+          <h3>External archives</h3>
+          <ul class="report-downloads">
+            {report.externalArtefacts.map((ext) => (
+              <li>
+                <div class="report-external-main">
+                  <a href={ext.url} target="_blank" rel="noopener">{ext.name}</a>
+                  {ext.description && <p class="report-external-desc">{ext.description}</p>}
+                  <p class="report-external-meta">
+                    <span>{storageLabel(ext.storage)}</span>
+                    {' · '}
+                    <code title={ext.sha256}>sha256:{ext.sha256.slice(0, 12)}…</code>
+                  </p>
+                </div>
+                <span>{formatBytes(ext.bytes)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {originals.length > 0 && <details class="report-originals"><summary>Original run data <span>{originals.length} files · {formatBytes(originals.reduce((sum, file) => sum + file.bytes, 0))}</span></summary><ul class="report-downloads">{originals.map(download => <li><a href={download.href} download>{download.name}</a><span>{formatBytes(download.bytes)}</span></li>)}</ul></details>}
       <details>
         <summary>Version and reproduction details</summary>
-        <p>Revision {report.revision}. <a href={reportHref(latest.id, latest.revision)}>Latest version</a>.</p>
+        <p>Revision {report.revision} (publication format v{report.formatVersion}). <a href={reportHref(latest.id, latest.revision)}>Latest version</a>.</p>
         <dl>
-          <dt>Simulation rerun</dt><dd>{report.capabilities.rerun_verified ? 'Verified' : report.capabilities.simulation_rerun_specified ? 'Instructions included; independent rerun not recorded' : 'Not specified'}</dd>
+          <dt>Simulation rerun</dt><dd>{report.capabilities.rerun_verified ? 'Verified' : report.capabilities.deterministic_reconstitution_specified ? 'Deterministic reconstitution specified; independent rerun not recorded' : report.capabilities.simulation_rerun_specified ? 'Instructions included; independent rerun not recorded' : 'Not specified'}</dd>
           {(report.article.analysis_count ?? 0) > 0 && <><dt>Original analysis inputs</dt><dd>{report.capabilities.original_analysis_inputs_retained ? 'Included' : 'Regeneration required'}</dd></>}
+          {report.reconstitution?.package_version && <><dt>Package version</dt><dd><code>{report.reconstitution.package_version}</code></dd></>}
+          {report.reconstitution?.git_revision && <><dt>Git revision</dt><dd><code>{report.reconstitution.git_revision}</code></dd></>}
+          {report.reconstitution?.python_version && <><dt>Python version</dt><dd><code>{report.reconstitution.python_version}</code></dd></>}
         </dl>
-        {report.downloads.filter(download => download.name === 'release.json').map(download => <p><a href={download.href} download>File inventory and checksums</a> · {formatBytes(download.bytes)}</p>)}
+        {manifest && <p><a href={manifest.href} download>File inventory and checksums</a> · {formatBytes(manifest.bytes)}</p>}
         <p><a href="/handbook/share-results/">Supporting file formats</a></p>
       </details>
     </aside>
@@ -58,13 +134,23 @@ const primary = report.downloads.filter(download => !download.name.startsWith('r
   .report-contents ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1.5rem;margin:1rem 0 0;padding-left:1.2rem;font-size:.85rem}
   .report-package{border-top:1px solid var(--report-rule);margin-top:3rem;padding-top:1.5rem;font-size:.9rem}
   .report-package h2{font-family:Georgia,serif;font-size:1.6rem;font-weight:500;color:var(--sl-color-text)}
+  .report-package h3{font-size:1rem;font-weight:600;margin:1.25rem 0 .4rem;color:var(--sl-color-text)}
   .report-package dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.4rem 1rem}
   .report-package dd{margin:0}.report-package dt{color:var(--sl-color-gray-2)}
   .report-package p,.report-package dl{margin:1rem 0}
+  .report-reconstitute{border:1px solid var(--report-rule);border-radius:.45rem;padding:.9rem 1rem;margin:1.25rem 0;background:color-mix(in srgb,var(--sl-color-bg-sidebar) 65%,transparent)}
+  .report-reconstitute h3{margin-top:0}
+  .report-reconstitute p{margin:.35rem 0 .65rem;font-size:.85rem;color:var(--sl-color-gray-2)}
+  .report-reconstitute-cmd{margin:0;padding:.65rem .8rem;overflow-x:auto;border:1px solid var(--report-rule);border-radius:.35rem;background:var(--sl-color-bg);font-size:.8rem;line-height:1.5}
+  .report-reconstitute-cmd code{font-family:var(--sl-font-mono);white-space:pre}
   .report-downloads{list-style:none;margin:1.25rem 0;padding:0}
   .report-downloads li{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--report-rule);padding:.75rem 0}
   .report-downloads a{overflow-wrap:anywhere;min-width:0;text-decoration:underline;text-underline-offset:.2em}
   .report-downloads span{flex-shrink:0;font-size:.8rem;color:var(--sl-color-gray-2);font-variant-numeric:tabular-nums}
+  .report-external-main{min-width:0}
+  .report-external-desc{margin:.25rem 0 0!important;font-size:.82rem;color:var(--sl-color-gray-2)}
+  .report-external-meta{margin:.25rem 0 0!important;font-size:.76rem;color:var(--sl-color-gray-2)}
+  .report-external-meta code{font-family:var(--sl-font-mono);font-size:.74rem}
   .report-originals summary{cursor:pointer;font-weight:600}.report-originals summary span{display:block;margin:.2rem 0 0;font-size:.8rem;font-weight:400;color:var(--sl-color-gray-2)}
   .report-originals a{font-family:var(--sl-font-mono);font-size:.75rem}
   .report-prose{line-height:1.75}

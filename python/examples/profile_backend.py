@@ -472,7 +472,7 @@ def worker(args):
 def parser_for():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--backends", nargs="+", choices=("cpu", "metal"), default=["cpu"])
+    parser.add_argument("--backends", nargs="+", choices=("cpu", "metal", "cuda"), default=["cpu"])
     parser.add_argument("--dtype", choices=("float32", "float64"), required=True)
     parser.add_argument("--node", choices=("falandays", "sorn"), default="falandays")
     parser.add_argument(
@@ -504,7 +504,9 @@ def parser_for():
     )
     parser.add_argument("--allow-background-activity", action="store_true")
     parser.add_argument("--activity-cpu-threshold", type=float, default=2.0)
-    parser.add_argument("--worker-backend", choices=("cpu", "metal"), help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--worker-backend", choices=("cpu", "metal", "cuda"), help=argparse.SUPPRESS
+    )
     parser.add_argument("--process-phase", default="worker", help=argparse.SUPPRESS)
     return parser
 

@@ -41,9 +41,18 @@ A checksum inventory does not verify a rerun.
 uv run brainlesslab report export WORKSPACE/reports/REPORT_ID --revision 1 --output research/reports/REPORT_ID/v1
 ```
 
-The new directory contains the article, authoring, core, selected supplements and
-release manifest. Export refuses to overwrite an existing revision. If the total exceeds
-the cap, inspect the size breakdown and revise optional retention or report scope.
+Version 2 exports write a lightweight directory for Git containing `release.json`,
+`article.json`, `authoring/`, local raster `assets/` and the deterministic
+specification bundle (`spec-bundle/`). Bulk run archives stay outside Git and can be
+pinned under `external_artefacts` by HTTPS URL, byte size and SHA-256. Anyone can
+reconstitute the study locally from the committed specification bundle:
+
+```bash
+uv run brainlesslab report reconstitute research/reports/REPORT_ID/v1 --output reconstituted
+```
+
+Export refuses to overwrite an existing revision. Earlier version 1 revisions remain
+immutable and readable alongside version 2 publications.
 
 Keep mutable local records and builds out of Git. Submit the complete exported revision
 in a contribution PR. Explain its question, selection, evidence state, retention limits
@@ -52,14 +61,14 @@ and local checks. Keep failed or excluded attempts visible when they affect the 
 ## Publish the article
 
 The exported report is the reader-facing article. The [article list](/research/)
-automatically includes the latest revision, using its title, authors and description.
-Write that description as a short account of the question or finding. Replications
-use the same format, with links to the original study and an explanation of what changed.
+automatically reads the latest revision's `title`, `authors`, `summary`, `tier`
+(`flagship` or `background`) and `display_order` from `release.json`. Write `summary`
+as a short account of the question or finding. Replications use the same format, linking
+the original study and explaining what changed.
 
-Keep proposed investigations in the article's further-work discussion. Add related
-article links when another contribution is published. For the current plasticity
-articles, the site adds these links through `RelatedResearch.astro`, preserving
-the original exported text.
+Declare cross-study links in `related_reports` (`id`, `label`, optional `note` and
+`revision`) and proposed follow-ups in `further_work`. The site renders both sections
+automatically via `RelatedResearch.astro`, so new studies need no hardcoded Astro edits.
 
 ## Optional overview
 

@@ -1,71 +1,104 @@
-# Research contributions
+# Research workspaces and published reports
 
-This directory contains small, reviewable research records. It is not a general output
-directory. Generated development runs remain outside Git.
+This directory holds active Python experiment workspaces (`workspaces/`) and immutable
+published report revisions (`reports/`). Generated local run directories remain outside Git.
 
-Every new contribution starts from a versioned `ExperimentSpec` under `experiments/`.
-Protocol or software changes are reviewed first. A later record-only pull request then
-adds one accepted contribution at:
+## Structure
 
 ```text
-research/contributions/<experiment-id>/v<version>/<contribution-id>/
-├── contribution.toml
-├── submission/
-├── replay/
-└── comparison.json
+research/
+├── workspaces/<workspace-id>/    # Authored plans, notes, analyses and report drafts
+├── reports/<report-id>/v<N>/     # Lean format_version = 2 publication revisions
+└── catalogue.json                # Legacy historical index (retained for compatibility)
 ```
 
-The final `contribution.toml` names the experiment path and version, source SHA,
-contributor, reviewer, review URL, acceptance time, and reproduction state. It also lists
-every file in `submission/` and `replay/` with its SHA-256 checksum. Set the reproduction
-state to `accepted` only after the maintainer has completed the replay and review.
+## Run and maintain a workspace
 
-The submission is the contributor's complete experiment run. The replay is the
-maintainer's run of the same protocol, configuration, seeds, and source revision. The
-replay checks reproducibility, but it is not a second independent result.
-
-Only UTF-8 TOML, CSV, JSON, Markdown, HTML, and `DONE` files are accepted. Each file is
-listed with a SHA-256 checksum in `contribution.toml`. Symbolic links, figures, raw
-traces, binary files, and extra files are rejected. Keep the complete contribution below
-1 MiB. The validator enforces a 5 MiB hard limit.
-
-The contributor adds `submission/` in a draft, run-only pull request. The maintainer adds
-`replay/` and completes `contribution.toml` after review. A partial draft is not an accepted
-contribution and does not enter `catalogue.json`.
-
-Create the deterministic comparison after both runs are present:
+Create a workspace, run operation plans into its untracked `records/` directory, and attach
+completed records to `workspace.toml`:
 
 ```bash
-julia --project=. bin/brainlesslab.jl compare-contribution <directory> --write
+uv sync --locked --extra reports
+uv run brainlesslab workspace init research/workspaces/my-study --id my-study
+uv run brainlesslab check research/workspaces/my-study/plans/plan.toml
+uv run brainlesslab run research/workspaces/my-study/plans/plan.toml \
+  --root research/workspaces/my-study/records
+uv run brainlesslab workspace attach research/workspaces/my-study \
+  --record research/workspaces/my-study/records/RECORD_ID
+uv run brainlesslab workspace check research/workspaces/my-study
 ```
 
-After the maintainer decides to accept the contribution, validate the complete bundle
-against the repository, `origin/main`, and the pull-request base:
+`workspace check` validates manifest hashes and resolves every plan without executing a
+simulation. A complete record establishes software execution, not scientific confirmation.
+
+## Author and export a v2 publication
+
+Initialise a report draft, check it, and export an immutable `format_version = 2` revision:
 
 ```bash
-julia --project=. bin/brainlesslab.jl check-contribution <directory> \
-  --repository . --main-ref origin/main --base origin/main
+uv run brainlesslab report init research/workspaces/my-study --id my-study
+uv run brainlesslab report check research/workspaces/my-study/reports/my-study
+uv run brainlesslab report export research/workspaces/my-study/reports/my-study \
+  --revision 1 --output research/reports/my-study/v1
 ```
 
-Then regenerate the catalogue before merge:
+A `format_version = 2` publication keeps Git light (at most 5 MiB per local revision, with no
+committed `.zip` files, `seeds.csv`, `trials.csv`, `uv.lock` duplicates, or standalone
+`index.html`):
+
+- `release.json` — publication metadata (`tier`, `display_order`, `summary`,
+  `related_reports`, `further_work`), capabilities, reconstitution specification, local
+  artefact checksums, and optional `external_artefacts`.
+- `article.json` — rendered article HTML referencing relative `assets/` paths rather than
+  inline base64 blobs.
+- `authoring/` — `report.toml` and `report.md`.
+- `assets/` — lightweight raster figures and CSV tables referenced by the report.
+- `spec-bundle/` — `workspace.toml`, `workspace-readme.md`, `REPRODUCE.md`, per-run
+  `submitted-plan.toml`, `resolved.toml`, `original-record.toml`, `receipt.json`,
+  `summary.json`, optional `calibration.json`, plus declared analysis receipts, analysis
+  source scripts, and Markdown notes.
+
+To archive bulk trial tables, seeds and analysis inputs for external hosting (GitHub Releases,
+Cloudflare R2, or Zenodo), pass `--external-dir`, `--external-base-url` and
+`--external-storage`:
 
 ```bash
-julia --project=. bin/brainlesslab.jl index-research
+uv run brainlesslab report export research/workspaces/my-study/reports/my-study \
+  --revision 1 --output research/reports/my-study/v1 \
+  --external-dir dist/report-archives \
+  --external-base-url https://github.com/btgaskin/brainless-lab/releases/download/reports-v1 \
+  --external-storage github-release
 ```
 
-`catalogue.json` records protocols, roles, settings, targets, and artifact paths. It does
-not combine task scores or interpret results. Read the linked summaries and trial tables
-within their declared experiment and task.
+## Verify and deterministically reconstitute
 
-Scripts and coding agents can filter the JSON by experiment, version, operation, target,
-node, task, and resolved setting. They should follow the recorded paths instead of scanning
-generated run directories. Their comparisons are advisory. A human maintainer remains
-responsible for acceptance and scientific interpretation.
+Validate every publication revision locally using the trusted validator (including HTTPS
+checksum verification for any pinned `external_artefacts`):
 
-Accepted contribution directories are append-only. Correct a scientific protocol by
-creating a new experiment version. Correct an accepted record by adding a new
-contribution with a clear review trail.
+```bash
+uv run --locked --extra reports python -m brainlesslab.publications check \
+  --verify-external research/reports
+```
 
-The catalogue can include an explicit `pre-pipeline` compatibility record for older material.
-That record must have indexed metadata and must not be described as contributor-maintainer
-reproduction.
+Re-execute every declared plan in a v2 publication and compare reconstituted summaries against
+the pinned `spec-bundle/runs/*/summary.json`:
+
+```bash
+uv run brainlesslab report reconstitute research/reports/my-study/v1 \
+  --output reconstituted-my-study --verify-only
+uv run brainlesslab report reconstitute research/reports/my-study/v1 \
+  --output reconstituted-my-study
+```
+
+`--verify-only` checks that every submitted plan parses and resolves without running a
+simulation. Full reconstitution executes each declared plan into `reconstituted-my-study/records/`
+and writes `reconstitution-receipt.json`. A reconstitution run checks numerical reproducibility;
+it is not an additional independent sample.
+
+## Governance
+
+- Only a human maintainer accepts research contributions by reviewing and merging a pull request.
+- Accepted publication revisions are immutable; submit a new `vN` revision for corrections.
+- Neither submitted analysis scripts nor archived source code executes during publication checks.
+- Earlier Julia records and historical experiment specifications remain addressable at their
+  declared Git revisions; see [version history](../site/src/content/docs/legacy.mdx).

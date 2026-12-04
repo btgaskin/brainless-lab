@@ -1,0 +1,109 @@
+---
+title: LIF
+description: Discrete-time Leaky Integrate-and-Fire E/I spiking network with optional local plasticity.
+---
+
+## Static or locally plastic spiking comparator
+
+The Leaky Integrate-and-Fire (`lif`) model is a discrete-time excitatory/inhibitory
+spiking network obeying Dale's law. With default toggles (`stdp_on=False`,
+`istdp_on=False`, `homeostasis_on=False`, `weight_norm_on=False`), it serves as a static
+spiking baseline. Enabling those toggles configures local unsupervised plasticity without
+task labels or global rewards.
+
+```python
+from brainlesslab import CompositionSpec, NodeSpec, TaskSpec, profile, resolve
+
+resolved = resolve(profile(CompositionSpec(
+    node=NodeSpec(
+        "lif",
+        parameters={"stdp_on": True, "istdp_on": True, "homeostasis_on": True},
+    ),
+    task=TaskSpec("delayed_cue"),
+    count=32,
+)))
+print(resolved.targets[0].model_config)
+```
+
+Expect a `LIFConfig` with the requested plasticity flags and defaults. Resolution checks
+all bounds before device allocation.
+
+## Membrane dynamics and Dale's law
+
+The network assigns `n_inh = min(count - 1, max(0, round(count * inhibitory_fraction)))`
+inhibitory nodes (`sign = -1`) and `count - n_inh` excitatory nodes (`sign = +1`).
+Recurrent weights $W_{ij} \ge 0$ stay non-negative inside the binary structural mask
+(diagonal self-links are removed) and are clipped to `[0, w_max]`. Initial inhibitory
+columns scale by `w_scale * inh_scale`; excitatory columns scale by `w_scale`.
+
+At each step, old spikes $s_j(t-1)$ drive ordered destination-owned recurrent current
+$I^{\text{rec}}_i(t) = \sum_j W_{ij} \cdot (\text{sign}_j \, s_j(t-1))$ alongside external
+input $I^{\text{ext}}_i(t) = \sum_r W^{\text{in}}_{ir} u_r(t)$. If node $i$ is in its
+refractory period (`refrac > 0`), its counter decrements by one, $v_i$ stays at
+`v_reset` and $s_i(t) = 0$. Otherwise:
+
+$$v_i(t) = v_i(t-1) + \frac{\Delta t}{\tau_m}\left(-(v_i(t-1) - v_{\text{rest}}) + I^{\text{rec}}_i(t) + I^{\text{ext}}_i(t)\right) + \sigma \xi_i(t)$$
+
+When $v_i(t) \ge \theta_i(t)$, node $i$ emits $s_i(t) = 1$, resets $v_i \leftarrow v_{\text{reset}}$
+and sets its refractory counter to `refractory_ticks`.
+
+## Optional local plasticity stages
+
+Before adaptation, pre- and post-synaptic traces decay by
+$\exp(-\Delta t / \tau_{\text{pre}})$ and $\exp(-\Delta t / \tau_{\text{post}})$.
+When `learn_on=True` and learning is not frozen, enabled rules run in destination-owned order:
+
+1. **Pair-based E→E STDP (`stdp_on=True`)**: updates masked excitatory-to-excitatory weights:
+   $$\Delta W_{ij} = \eta_{\text{stdp}}\left(x^{\text{pre}}_j s_i(t) - x^{\text{post}}_i s_j(t)\right)$$
+2. **Vogels–Sprekeler I→E iSTDP (`istdp_on=True`)**: updates masked inhibitory-to-excitatory
+   weights with target offset $\alpha_I = 2 \cdot \text{target\_rate} \cdot \tau_{\text{post}}$:
+   $$\Delta W_{ij} = \eta_{\text{istdp}}\left((x^{\text{post}}_i - \alpha_I) s_j(t) + x^{\text{pre}}_j s_i(t)\right)$$
+3. **Excitatory weight normalisation (`weight_norm_on=True`)**: rescales each destination's
+   masked incoming excitatory weights to preserve its initial excitatory row sum
+   `exc_row_target`, clipped to `[0, w_max]`.
+4. **Homeostatic intrinsic plasticity (`homeostasis_on=True`)**: shifts each node's firing
+   threshold by $\theta_i \leftarrow \text{clip}(\theta_i + \eta_{\text{ip}}(s_i(t) - r^*), \theta_{\min}, \theta_{\max})$.
+
+After adaptation, current spikes $s_i(t)$ are added to `pre_trace` and `post_trace`.
+Effector readouts compute the masked mean spike rate over `output_mask`. When
+`readout_tau > 1.0`, effector state low-pass filters that mean with
+$\alpha_r = 1 / \tau_{\text{readout}}$; at the default `readout_tau = 1.0`, readout is
+instantaneous in $[0, 1]$.
+
+## `LIFConfig` parameters
+
+| Parameter | Default | Role |
+| --- | --- | --- |
+| `dt`, `tau_m` | `1.0`, `20.0` | Euler step and membrane time constant (both `> 0`) |
+| `v_rest`, `v_reset`, `v_thresh` | `0.0`, `0.0`, `1.0` | Resting, reset and initial threshold potentials |
+| `refractory_ticks` | `2` | Integer refractory steps after a spike (`>= 0`) |
+| `inhibitory_fraction` | `0.2` | Fraction of inhibitory nodes in `[0, 1)` |
+| `connectivity` | `0.1` | Recurrent Bernoulli density in `(0, 1]` |
+| `w_scale`, `inh_scale` | `0.3`, `4.0` | Excitatory weight scale and inhibitory multiplier |
+| `input_scale`, `noise_std` | `1.0`, `0.0` | Input gain and optional additive membrane noise |
+| `port_mode`, `port_degree`, `port_prob` | `"fixed_degree"`, `6`, `0.1` | Receptor and effector wiring configuration |
+| `readout_tau` | `1.0` | Effector filter time constant (`>= 1.0`) |
+| `stdp_on`, `eta_stdp`, `tau_pre`, `tau_post` | `False`, `0.005`, `20.0`, `20.0` | Pair-based E→E STDP toggle, rate and trace constants |
+| `istdp_on`, `eta_istdp` | `False`, `0.005` | Vogels–Sprekeler I→E iSTDP toggle and rate |
+| `homeostasis_on`, `eta_ip`, `target_rate` | `False`, `0.002`, `0.1` | Intrinsic threshold plasticity parameters |
+| `thresh_min`, `thresh_max` | `0.2`, `5.0` | Bounds for adaptive thresholds |
+| `weight_norm_on`, `w_max` | `False`, `2.0` | Excitatory row-sum normalisation and upper weight bound |
+| `learn_on` | `True` | Master plasticity gate for enabled rules |
+
+## Interventions, reset and checks
+
+`freeze_weights` stops STDP, iSTDP and weight normalisation while threshold homeostasis
+continues; `freeze_plasticity` stops all adaptation. Plan resolution rejects freeze
+interventions when no corresponding plastic rule is active with a positive rate.
+`lesion_nodes` silences selected nodes and zeroes their traces; `lesion_weights` zeroes
+selected weights and removes them from `wmask`. Full reset restores all initial weights,
+masks, membranes, thresholds, traces, lesion masks and learning flags.
+
+```bash
+uv run pytest python/tests/test_lif.py
+```
+
+These tests verify NumPy reference parity across static, STDP, iSTDP, homeostatic and
+normalised configurations, Dale's law sign preservation, freeze modes, reset and batch
+independence. Continue with [R-STDP](/benchmarks/models/rstdp/) or
+[paired interventions](/tutorials/compare-conditions/).

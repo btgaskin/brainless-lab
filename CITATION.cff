@@ -1,12 +1,15 @@
 cff-version: 1.2.0
 message: >-
   If you use BrainlessLab, please cite this software, and also cite the
-  original work underlying the Falandays or SORN model you use.
+  original work underlying the Falandays, SORN, ESN, LIF, R-STDP or benchmark
+  task formulation you use.
 title: BrainlessLab
 abstract: >-
-  A Python and Quadrants research platform for locally adapting Falandays
-  and SORN reservoirs in declared tasks, with bounded batching, independent
-  numerical checks, task calibration and portable records.
+  A Python and Quadrants research platform for studying locally adapting neural
+  reservoirs (Falandays, SORN, ESN, LIF and three-factor R-STDP) across physical
+  control, capacity-probe and continuous reservoir-computing tasks, with bounded
+  batching, independent numerical checks, task calibration, CPU/NumPy
+  prototyping and deterministically reconstitutable reports.
 type: software
 authors:
   - given-names: Polyphony
@@ -17,14 +20,22 @@ authors:
     family-names: Jackson
   - given-names: William
     family-names: O'Hearn
-version: 0.4.0
+version: 0.5.0
 license: MIT
 repository-code: "https://github.com/btgaskin/brainless-lab"
-url: "https://brainless-lab.pages.dev"
+url: "https://brainless-lab.com"
 keywords:
   - reservoir computing
   - homeostatic plasticity
   - spiking neural networks
+  - echo state networks
+  - leaky integrate-and-fire
+  - STDP
+  - reward-modulated STDP
+  - three-factor learning
+  - NARMA-10
+  - linear memory capacity
+  - computational neuroscience
   - collective behaviour
   - artificial life
   - diverse intelligences
@@ -63,6 +74,91 @@ references:
     volume: "3"
     doi: 10.3389/neuro.10.023.2009
     url: "https://www.frontiersin.org/journals/computational-neuroscience/articles/10.3389/neuro.10.023.2009/full"
+  - type: report
+    title: >-
+      The "echo state" approach to analysing and training recurrent neural
+      networks
+    authors:
+      - given-names: Herbert
+        family-names: Jaeger
+    institution:
+      name: German National Research Center for Information Technology (GMD)
+    number: "GMD Report 148"
+    year: 2001
+  - type: report
+    title: "Short term memory in echo state networks"
+    authors:
+      - given-names: Herbert
+        family-names: Jaeger
+    institution:
+      name: German National Research Center for Information Technology (GMD)
+    number: "GMD Report 152"
+    year: 2002
+  - type: article
+    title: >-
+      New results on recurrent network training: unifying the algorithms and
+      accelerating convergence
+    authors:
+      - given-names: Amir F.
+        family-names: Atiya
+      - given-names: Alexander G.
+        family-names: Parlos
+    journal: IEEE Transactions on Neural Networks
+    year: 2000
+    volume: "11"
+    issue: "3"
+    start: "697"
+    end: "709"
+    doi: 10.1109/72.846741
+  - type: article
+    title: >-
+      Inhibitory plasticity balances excitation and inhibition in sensory
+      pathways and memory networks
+    authors:
+      - given-names: Tim P.
+        family-names: Vogels
+      - given-names: Henning
+        family-names: Sprekeler
+      - given-names: Friedemann
+        family-names: Zenke
+      - given-names: Claudia
+        family-names: Clopath
+      - given-names: Wulfram
+        family-names: Gerstner
+    journal: Science
+    year: 2011
+    volume: "334"
+    issue: "6062"
+    start: "1569"
+    end: "1573"
+    doi: 10.1126/science.1211095
+  - type: article
+    title: >-
+      Solving the distal reward problem through linkage of STDP and dopamine
+      signaling
+    authors:
+      - given-names: Eugene M.
+        family-names: Izhikevich
+    journal: Cerebral Cortex
+    year: 2007
+    volume: "17"
+    issue: "10"
+    start: "2443"
+    end: "2452"
+    doi: 10.1093/cercor/bhl152
+  - type: article
+    title: >-
+      Neuromodulated spike-timing-dependent plasticity, and theory of
+      three-factor learning rules
+    authors:
+      - given-names: Nicolas
+        family-names: Frémaux
+      - given-names: Wulfram
+        family-names: Gerstner
+    journal: Frontiers in Neural Circuits
+    year: 2016
+    volume: "9"
+    doi: 10.3389/fncir.2015.00085
   - type: software
     title: ReservoirModel_followups
     notes: >-

@@ -1,11 +1,11 @@
 ---
 title: Choose a task
-description: Match a question to a physical control task or a declared capacity probe.
+description: Match a question to a physical control task, capacity probe or continuous reservoir benchmark.
 ---
 
-Ten task families are supported. Each declares inputs, effectors, action cadence,
-an ordinary horizon and one primary outcome. Choose the opportunity that answers
-your question before comparing model settings.
+Twelve task families are supported. Each declares inputs, effectors, action cadence,
+an ordinary horizon and one primary outcome. Choose the task that answers your question
+before comparing model settings.
 
 ## Physical control
 
@@ -28,12 +28,24 @@ bounds are crossed or its step cap is reached.
 | [Evidence accumulation](/benchmarks/probes/evidence/) | Is the majority of a pulse stream recovered? | Response accuracy |
 | [Context integration](/benchmarks/probes/context/) | Is the relevant evidence stream selected? | Response accuracy |
 | [Temporal order](/benchmarks/probes/order/) | Is A–B distinguished from B–A? | Response accuracy |
-| [Reversal adaptation](/benchmarks/probes/reversal/) | Does the response adjust after a hidden mapping changes? | Post-change accuracy |
+| [Reversal adaptation](/benchmarks/probes/reversal/) | Does the response adjust after hidden mapping changes? | Post-change accuracy |
 
-The [preset library](/benchmarks/probes/) has 64 named difficulty cells across these
-seven families. They are configurations, not independent samples or validated abilities.
+The [preset library](/benchmarks/probes/) has 72 preset difficulty cells across these
+seven capacity-probe families (including nine `reversal_adaptation` cells). They are
+supported task configurations, not independent samples or validated abilities.
 Binary probes finish at the end of their response episode. Reversal is one continuous
 multi-round session per trial; rounds do not become independent trials.
+
+## Reservoir capacity benchmarks
+
+| Task | Question | Native / offline unit |
+| --- | --- | --- |
+| [NARMA-10](/benchmarks/tasks/narma10/) | Does the reservoir support nonlinear fading memory? | `narma10_score` ($1 - \text{NRMSE}$, unclipped) |
+| [Linear memory capacity](/benchmarks/tasks/linear-memory-capacity/) | How much delayed scalar input is linearly recoverable? | `memory_capacity` ($\sum_{k=1}^{K} r^2(k)$) |
+
+Both continuous benchmarks isolate offline targets from online reservoir drive and pair
+`ExecutionSpec(recording="rc_states")` with `decode_continuous()` for leakage-free
+whole-trial ridge evaluation.
 
 ## Inspect a task contract
 
@@ -49,7 +61,7 @@ print(definition(task))
 Expect three inputs, two effectors, one neural frame per world tick, a 48-tick default
 horizon and outcome key `recall_accuracy`. Resolution checks options before allocation.
 The [task contract reference](/reference/core-catalog/) lists widths, cadences, horizons,
-native outcome keys and bounds for all families.
+native outcome keys and bounds for all twelve families.
 
 The [four-task comparison](/benchmarks/) is an operation across Tracking, Pong,
 CartPole and delayed cue. It is one protocol, rather than the complete task catalogue.

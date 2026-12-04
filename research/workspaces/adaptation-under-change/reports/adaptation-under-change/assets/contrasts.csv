@@ -1,0 +1,41 @@
+group,plan_id,contrast_id,label,outcome_key,difference,lower,upper,blocks
+reversal,reversal-single,rstdp_minus_lif,R-STDP − LIF (unsupervised),adaptation_accuracy,-0.0185546875,-0.07424316406249999,0.041015625,16
+reversal,reversal-single,rstdp_minus_esn,R-STDP − ESN (static),adaptation_accuracy,-0.0322265625,-0.1181640625,0.057641601562499645,16
+reversal,reversal-single,lif_minus_esn,LIF (unsupervised) − ESN,adaptation_accuracy,-0.013671875,-0.091796875,0.0673828125,16
+reversal,reversal-single,sorn_minus_esn,SORN − ESN,adaptation_accuracy,0.0224609375,-0.072265625,0.12502441406249964,16
+reversal,reversal-single,falandays_minus_esn,Falandays − ESN,adaptation_accuracy,-0.0009765625,-0.1162109375,0.119140625,16
+reversal,reversal-double,rstdp_minus_lif,R-STDP − LIF (unsupervised),adaptation_accuracy,-0.01123046875,-0.029296875,0.0068359375,16
+reversal,reversal-double,rstdp_minus_esn,R-STDP − ESN (static),adaptation_accuracy,0.00244140625,-0.0263671875,0.03271484375,16
+reversal,reversal-double,lif_minus_esn,LIF (unsupervised) − ESN,adaptation_accuracy,0.013671875,-0.00634765625,0.03466796875,16
+reversal,reversal-double,sorn_minus_esn,SORN − ESN,adaptation_accuracy,-0.00537109375,-0.03466796875,0.02099609375,16
+reversal,reversal-double,falandays_minus_esn,Falandays − ESN,adaptation_accuracy,-0.02685546875,-0.0595703125,0.005871582031249822,16
+timed_freezing_tracking,tracking-interventions,falandays_s0.3_freeze500_minus_adapting,Falandays s0.3: freeze t=500 − always adapting,track_score,0.026961034766985973,-0.02541433067754812,0.07862436994174399,16
+timed_freezing_tracking,tracking-interventions,falandays_s0.3_freeze500_minus_freeze1,Falandays s0.3: freeze t=500 − freeze t=1,track_score,-0.13130140589091832,-0.20422213556833024,-0.05489660680618325,16
+timed_freezing_tracking,tracking-interventions,falandays_s0.3_freeze1_minus_adapting,Falandays s0.3: freeze t=1 − always adapting,track_score,0.1582624406579043,0.06447243354880663,0.2572850476933285,16
+timed_freezing_tracking,tracking-interventions,falandays_s1.0_freeze500_minus_adapting,Falandays s1.0: freeze t=500 − always adapting,track_score,0.01802092300434255,-0.041774617886256436,0.07595187781885651,16
+timed_freezing_tracking,tracking-interventions,falandays_s1.0_freeze500_minus_freeze1,Falandays s1.0: freeze t=500 − freeze t=1,track_score,0.41032621597494,0.3385718906611829,0.48480158589673167,16
+timed_freezing_tracking,tracking-interventions,falandays_s1.0_freeze1_minus_adapting,Falandays s1.0: freeze t=1 − always adapting,track_score,-0.39230529297059735,-0.4563319400329014,-0.32226680859919604,16
+timed_freezing_pong,pong-interventions,falandays_freeze1800_minus_intact,Falandays 0.3: freeze t=1800 − intact,hit_rate,0.019767598806965818,-0.011381824304889649,0.05117679463972768,16
+timed_freezing_pong,pong-interventions,falandays_freeze1800_minus_freeze1,Falandays 0.3: freeze t=1800 − freeze t=1,hit_rate,-0.032831451710527815,-0.0762571128367371,0.009377702547366688,16
+timed_freezing_pong,pong-interventions,falandays_freeze1_minus_intact,Falandays 0.3: freeze t=1 − intact,hit_rate,0.05259905051749363,-0.0004399729682932955,0.10749942765020624,16
+timed_freezing_pong,pong-interventions,sorn_freeze1800_minus_intact,SORN: freeze t=1800 − intact,hit_rate,-0.01756629422937587,-0.04367092639602251,0.010798034251142041,16
+timed_freezing_pong,pong-interventions,sorn_freeze1800_minus_freeze1,SORN: freeze t=1800 − freeze t=1,hit_rate,-0.006036838976385146,-0.035922455361855794,0.021600829966409274,16
+timed_freezing_pong,pong-interventions,sorn_freeze1_minus_intact,SORN: freeze t=1 − intact,hit_rate,-0.011529455252990721,-0.05045495864113921,0.03059632440459387,16
+timed_freezing_pong,pong-interventions,rstdp_freeze1800_minus_intact,R-STDP: freeze t=1800 − intact,hit_rate,-0.006769627539060132,-0.020511377873918855,0.006999104035167817,16
+timed_freezing_pong,pong-interventions,rstdp_freeze1800_minus_freeze1,R-STDP: freeze t=1800 − freeze t=1,hit_rate,-0.0005225478992989755,-0.007326479110180296,0.006286384957947653,16
+timed_freezing_pong,pong-interventions,rstdp_freeze1_minus_intact,R-STDP: freeze t=1 − intact,hit_rate,-0.006247079639761156,-0.022169247279256565,0.008915170006079196,16
+lesion_tracking,tracking-interventions,falandays_s0.3_adapting_lesion_minus_intact,Falandays 0.3 (adapting): lesion t=1000 − intact,track_score,-0.00502595350273924,-0.0320485014016066,0.020429933239412553,16
+lesion_tracking,tracking-interventions,falandays_s0.3_frozen_lesion_minus_intact,Falandays 0.3 (frozen t=1): lesion t=1000 − intact,track_score,-0.040303785613406196,-0.06936503112379892,-0.015350680326173063,16
+lesion_tracking,tracking-interventions,falandays_s1.0_adapting_lesion_minus_intact,Falandays 1.0 (adapting): lesion t=1000 − intact,track_score,-0.055023436183192644,-0.09650063355804768,-0.012975619240287265,16
+lesion_tracking,tracking-interventions,falandays_s1.0_frozen_lesion_minus_intact,Falandays 1.0 (frozen t=1): lesion t=1000 − intact,track_score,-0.0457317431366035,-0.08690127803951925,-0.001731716568445309,16
+lesion_tracking,tracking-interventions,sorn_adapting_lesion_minus_intact,SORN (adapting): lesion t=1000 − intact,track_score,0.003141663015742126,-0.021788211279074148,0.027379962923489983,16
+lesion_tracking,tracking-interventions,lif_plastic_lesion_minus_intact,LIF (plastic): lesion t=1000 − intact,track_score,-0.00033469460116111266,-0.0017519970831010596,0.0010214771466795576,16
+lesion_tracking,tracking-interventions,lif_static_lesion_minus_intact,LIF (static): lesion t=1000 − intact,track_score,-0.00019252388918611146,-0.0007564086700514737,0.0004099817499025855,16
+lesion_tracking,tracking-interventions,rstdp_lesion_minus_intact,R-STDP: lesion t=1000 − intact,track_score,-0.0002674256672639652,-0.0011082405945397212,0.0005850313738950367,16
+lesion_tracking,tracking-interventions,esn_static_lesion_minus_intact,ESN (static): lesion t=1000 − intact,track_score,-0.024530635527746213,-0.07901200341969841,0.026460406727689633,16
+lesion_buffering_tracking,tracking-interventions,falandays_s0.3_adapting_minus_frozen_lesion_effect,Falandays s0.3: (lesion − intact) adapting − frozen,track_score,0.03527783211066696,0.00976322973941311,0.0604934281848716,16
+lesion_buffering_tracking,tracking-interventions,falandays_s1.0_adapting_minus_frozen_lesion_effect,Falandays s1.0: (lesion − intact) adapting − frozen,track_score,-0.009291693046589146,-0.06052616069959994,0.044472948379607004,16
+lesion_pong,pong-interventions,falandays_s0.3_lesion_minus_intact,Falandays 0.3: lesion t=3600 − intact,hit_rate,0.03924119457103909,0.008565539920538056,0.06955845906204654,16
+lesion_pong,pong-interventions,sorn_lesion_minus_intact,SORN: lesion t=3600 − intact,hit_rate,0.005441629893498586,-0.0303353150445053,0.04050692693036844,16
+lesion_pong,pong-interventions,rstdp_lesion_minus_intact,R-STDP: lesion t=3600 − intact,hit_rate,-0.0046944802050748625,-0.019449112997409198,0.008799596946828997,16
+lesion_pong,pong-interventions,esn_static_lesion_minus_intact,ESN (static): lesion t=3600 − intact,hit_rate,-0.02275038178270879,-0.0721436066647111,0.015513631975906095,16

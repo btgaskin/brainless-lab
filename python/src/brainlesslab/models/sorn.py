@@ -202,6 +202,7 @@ class Arrays:
     effectors: qd.types.NDArray[None, 2]
     finite: qd.types.NDArray[qd.i32, 1]
     adaptation_finite: qd.types.NDArray[qd.i32, 2]
+    lesioned_nodes: qd.types.NDArray[qd.i32, 2]
 
 
 @qd.kernel(fastcache=True)
@@ -220,25 +221,33 @@ def _advance(
 ):
     for b, i in qd.ndrange(s.x.shape[0], s.x.shape[1]):
         if active[b] != 0:
-            # Each destination owns its ordered sums. There are no float atomics.
-            exc = s.x[b, i] * 0
-            inh = exc
-            drive = exc
-            for j in range(s.x.shape[1]):
-                exc = exc + s.w_ee[b, i, j] * s.prev_x[b, j]
-            for k in range(n_i):
-                inh = inh + s.w_ei[b, i, k] * s.prev_y[b, k]
-            for q in range(inputs.shape[1]):
-                drive = drive + s.w_eu[b, i, q] * inputs[b, q]
-            s.drive[b, i] = exc - inh + drive - s.t_e[b, i]
-            s.x[b, i] = s.drive[b, i] >= 0
+            if s.lesioned_nodes[b, i] != 0:
+                s.drive[b, i] = s.x[b, i] * 0
+                s.x[b, i] = s.x[b, i] * 0
+            else:
+                # Each destination owns its ordered sums. There are no float atomics.
+                exc = s.x[b, i] * 0
+                inh = exc
+                drive = exc
+                for j in range(s.x.shape[1]):
+                    exc = exc + s.w_ee[b, i, j] * s.prev_x[b, j]
+                for k in range(n_i):
+                    inh = inh + s.w_ei[b, i, k] * s.prev_y[b, k]
+                for q in range(inputs.shape[1]):
+                    drive = drive + s.w_eu[b, i, q] * inputs[b, q]
+                s.drive[b, i] = exc - inh + drive - s.t_e[b, i]
+                s.x[b, i] = s.drive[b, i] >= 0
     for b, k in qd.ndrange(s.y.shape[0], n_i):
         if active[b] != 0:
-            exc = s.y[b, k] * 0
-            for j in range(s.x.shape[1]):
-                exc = exc + s.w_ie[b, k, j] * s.prev_x[b, j]
-            s.drive[b, s.x.shape[1] + k] = exc - s.t_i[b, k]
-            s.y[b, k] = s.drive[b, s.x.shape[1] + k] >= 0
+            if s.lesioned_nodes[b, s.x.shape[1] + k] != 0:
+                s.drive[b, s.x.shape[1] + k] = s.y[b, k] * 0
+                s.y[b, k] = s.y[b, k] * 0
+            else:
+                exc = s.y[b, k] * 0
+                for j in range(s.x.shape[1]):
+                    exc = exc + s.w_ie[b, k, j] * s.prev_x[b, j]
+                s.drive[b, s.x.shape[1] + k] = exc - s.t_i[b, k]
+                s.y[b, k] = s.drive[b, s.x.shape[1] + k] >= 0
 
 
 @qd.kernel(fastcache=True)
@@ -246,32 +255,35 @@ def _adapt(s: Arrays, active: qd.types.NDArray[qd.i32, 1]):
     for b, i in qd.ndrange(s.x.shape[0], s.x.shape[1]):
         if active[b] != 0:
             s.adaptation_finite[b, i] = 1
-            if s.plasticity[b, 0] != 0:
-                total = s.x[b, i] * 0
-                for j in range(s.x.shape[1]):
-                    weight = s.x[b, i] * 0
-                    if s.ee_mask[b, i, j] != 0:
-                        weight = s.w_ee[b, i, j] + s.parameters[b, 0] * (
-                            s.x[b, i] * s.prev_x[b, j] - s.prev_x[b, i] * s.x[b, j]
-                        )
-                        if qd.math.isnan(weight) or qd.math.isinf(weight):
-                            s.adaptation_finite[b, i] = 0
-                        if weight <= 0:
-                            weight = s.x[b, i] * 0
-                            s.ee_mask[b, i, j] = 0
-                    s.w_ee[b, i, j] = weight
-                    total = total + weight
-                if qd.math.isnan(total) or qd.math.isinf(total):
-                    s.adaptation_finite[b, i] = 0
-                if total > 0 and s.c_e[b, i] > 0:
-                    scale = s.c_e[b, i] / total
-                    if qd.math.isnan(scale) or qd.math.isinf(scale):
-                        s.adaptation_finite[b, i] = 0
+            if s.lesioned_nodes[b, i] == 0:
+                if s.plasticity[b, 0] != 0:
+                    total = s.x[b, i] * 0
                     for j in range(s.x.shape[1]):
+                        weight = s.x[b, i] * 0
                         if s.ee_mask[b, i, j] != 0:
-                            s.w_ee[b, i, j] = s.w_ee[b, i, j] * scale
-            if s.plasticity[b, 1] != 0:
-                s.t_e[b, i] = s.t_e[b, i] + s.parameters[b, 1] * (s.x[b, i] - s.parameters[b, 2])
+                            weight = s.w_ee[b, i, j] + s.parameters[b, 0] * (
+                                s.x[b, i] * s.prev_x[b, j] - s.prev_x[b, i] * s.x[b, j]
+                            )
+                            if qd.math.isnan(weight) or qd.math.isinf(weight):
+                                s.adaptation_finite[b, i] = 0
+                            if weight <= 0:
+                                weight = s.x[b, i] * 0
+                                s.ee_mask[b, i, j] = 0
+                        s.w_ee[b, i, j] = weight
+                        total = total + weight
+                    if qd.math.isnan(total) or qd.math.isinf(total):
+                        s.adaptation_finite[b, i] = 0
+                    if total > 0 and s.c_e[b, i] > 0:
+                        scale = s.c_e[b, i] / total
+                        if qd.math.isnan(scale) or qd.math.isinf(scale):
+                            s.adaptation_finite[b, i] = 0
+                        for j in range(s.x.shape[1]):
+                            if s.ee_mask[b, i, j] != 0:
+                                s.w_ee[b, i, j] = s.w_ee[b, i, j] * scale
+                if s.plasticity[b, 1] != 0:
+                    s.t_e[b, i] = s.t_e[b, i] + s.parameters[b, 1] * (
+                        s.x[b, i] - s.parameters[b, 2]
+                    )
 
 
 @qd.kernel(fastcache=True)
@@ -319,6 +331,7 @@ def _reset(s: Arrays, initial: Arrays, active: qd.types.NDArray[qd.i32, 1], n_i:
         if active[b] != 0:
             for i in range(s.x.shape[1]):
                 s.adaptation_finite[b, i] = initial.adaptation_finite[b, i]
+                s.lesioned_nodes[b, i] = initial.lesioned_nodes[b, i]
                 s.x[b, i] = initial.x[b, i]
                 s.prev_x[b, i] = initial.prev_x[b, i]
                 s.t_e[b, i] = initial.t_e[b, i]
@@ -333,6 +346,7 @@ def _reset(s: Arrays, initial: Arrays, active: qd.types.NDArray[qd.i32, 1], n_i:
                 for q in range(s.w_eu.shape[2]):
                     s.w_eu[b, i, q] = initial.w_eu[b, i, q]
             for k in range(n_i):
+                s.lesioned_nodes[b, s.x.shape[1] + k] = initial.lesioned_nodes[b, s.x.shape[1] + k]
                 s.y[b, k] = initial.y[b, k]
                 s.prev_y[b, k] = initial.prev_y[b, k]
                 s.t_i[b, k] = initial.t_i[b, k]
@@ -351,7 +365,48 @@ def _reset(s: Arrays, initial: Arrays, active: qd.types.NDArray[qd.i32, 1], n_i:
             s.finite[b] = initial.finite[b]
 
 
+@qd.kernel(fastcache=True)
+def _lesion_nodes(
+    s: Arrays,
+    slot_mask: qd.types.NDArray[qd.i32, 1],
+    node_mask: qd.types.NDArray[qd.i32, 2],
+    n_i: qd.i32,
+):
+    for b, i in qd.ndrange(s.x.shape[0], s.x.shape[1]):
+        if slot_mask[b] != 0 and node_mask[b, i] != 0:
+            s.lesioned_nodes[b, i] = 1
+            s.x[b, i] = s.x[b, i] * 0
+            s.activity[b, i] = s.activity[b, i] * 0
+    for b, k in qd.ndrange(s.y.shape[0], n_i):
+        if slot_mask[b] != 0 and node_mask[b, s.x.shape[1] + k] != 0:
+            s.lesioned_nodes[b, s.x.shape[1] + k] = 1
+            s.y[b, k] = s.y[b, k] * 0
+            s.activity[b, s.x.shape[1] + k] = s.activity[b, s.x.shape[1] + k] * 0
+
+
+@qd.kernel(fastcache=True)
+def _lesion_weights(
+    s: Arrays,
+    slot_mask: qd.types.NDArray[qd.i32, 1],
+    weight_mask: qd.types.NDArray[qd.i32, 3],
+    n_i: qd.i32,
+):
+    n_e = s.x.shape[1]
+    for b, i, j in qd.ndrange(s.w_ee.shape[0], n_e, n_e):
+        if slot_mask[b] != 0 and weight_mask[b, i, j] != 0:
+            s.w_ee[b, i, j] = s.w_ee[b, i, j] * 0
+            s.ee_mask[b, i, j] = 0
+    for b, i, k in qd.ndrange(s.w_ee.shape[0], n_e, n_i):
+        if slot_mask[b] != 0 and weight_mask[b, i, n_e + k] != 0:
+            s.w_ei[b, i, k] = s.w_ei[b, i, k] * 0
+    for b, k, j in qd.ndrange(s.w_ee.shape[0], n_i, n_e):
+        if slot_mask[b] != 0 and weight_mask[b, n_e + k, j] != 0:
+            s.w_ie[b, k, j] = s.w_ie[b, k, j] * 0
+
+
 class ModelBatch:
+    supports_modulation: bool = False
+
     def __init__(self, initials: Sequence[InitialState], dtype="float64"):
         if not initials:
             raise ValueError("initials must not be empty")
@@ -428,6 +483,7 @@ class ModelBatch:
             effectors=np.zeros((self.batch_size, self.n_effectors)),
             finite=np.ones(self.batch_size, dtype=np.int32),
             adaptation_finite=np.ones((self.batch_size, self.n_e), dtype=np.int32),
+            lesioned_nodes=np.zeros((self.batch_size, self.count), dtype=np.int32),
         )
 
         def upload():
@@ -439,6 +495,7 @@ class ModelBatch:
                     "plasticity",
                     "finite",
                     "adaptation_finite",
+                    "lesioned_nodes",
                 )
                 value = np.ascontiguousarray(values, dtype=np.int32 if integer else np_dtype)
                 device = qd.ndarray(qd.i32 if integer else qd_dtype, shape=value.shape)
@@ -480,6 +537,22 @@ class ModelBatch:
     def freeze_plasticity(self, active):
         self._validate_active(active)
         _freeze(self.state, active, 1)
+
+    def lesion_nodes(self, slot_mask, node_mask):
+        self._validate_active(slot_mask)
+        if node_mask.shape != (self.batch_size, self.count) or node_mask.dtype != qd.i32:
+            raise ValueError("node_mask must have [batch, node] int32 dimensions")
+        _lesion_nodes(self.state, slot_mask, node_mask, self.n_i)
+        _emit(self.state, slot_mask, self.n_i)
+
+    def lesion_weights(self, slot_mask, weight_mask):
+        self._validate_active(slot_mask)
+        if (
+            weight_mask.shape != (self.batch_size, self.count, self.count)
+            or weight_mask.dtype != qd.i32
+        ):
+            raise ValueError("weight_mask must have [batch, node, node] int32 dimensions")
+        _lesion_weights(self.state, slot_mask, weight_mask, self.n_i)
 
     def snapshot(self):
         result = {

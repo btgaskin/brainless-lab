@@ -31,11 +31,13 @@ def _parser():
     run = commands.add_parser("run", help="execute a plan and write one new checksummed record")
     run.add_argument("plan", type=Path)
     run.add_argument("--root", type=Path, default=Path("records"))
-    run.add_argument("--backend", choices=("cpu", "metal"), default="cpu")
+    run.add_argument("--backend", choices=("cpu", "metal", "cuda"), default="cpu")
     run.add_argument("--batch-size", type=int, default=32)
     run.add_argument("--memory-budget-mib", type=int, default=256)
     run.add_argument(
-        "--recording", choices=("summary", "probe_events", "replay"), default="summary"
+        "--recording",
+        choices=("summary", "probe_events", "replay", "rc_states"),
+        default="summary",
     )
     run.add_argument("--recording-budget-mib", type=int, default=32)
     run.add_argument("--cpu-threads", type=int, default=1)
@@ -88,6 +90,22 @@ def _parser():
         elif name == "export":
             action.add_argument("--revision", required=True, type=int)
             action.add_argument("--output", required=True, type=Path)
+            action.add_argument("--layout", choices=("v2", "v1"), default="v2")
+            action.add_argument("--external-dir", type=Path, default=None)
+            action.add_argument("--external-base-url", default=None)
+            action.add_argument(
+                "--external-storage",
+                choices=("github-release", "r2", "zenodo"),
+                default="github-release",
+            )
+    reconstitute = actions.add_parser(
+        "reconstitute",
+        help="re-execute declared v2 publication plans and compare pinned summaries",
+    )
+    reconstitute.add_argument("publication", type=Path)
+    reconstitute.add_argument("--output", required=True, type=Path)
+    reconstitute.add_argument("--verify-only", action="store_true")
+    reconstitute.add_argument("--skip-analyses", action="store_true")
     return parser
 
 
@@ -141,7 +159,13 @@ def main(argv=None) -> int:
             print(json.dumps(output, ensure_ascii=False, sort_keys=True, allow_nan=False))
             return 0 if output.get("valid", True) else 1
         if args.command == "report":
-            from .reports import build_report, check_report, export_report, init_report
+            from .reports import (
+                build_report,
+                check_report,
+                export_report,
+                init_report,
+                reconstitute_report,
+            )
 
             with redirect_stdout(sys.stderr):
                 if args.action == "init":
@@ -150,14 +174,29 @@ def main(argv=None) -> int:
                     output = check_report(args.draft)
                 elif args.action == "build":
                     output = {"build": str(build_report(args.draft))}
+                elif args.action == "reconstitute":
+                    output = reconstitute_report(
+                        args.publication,
+                        args.output,
+                        verify_only=args.verify_only,
+                        run_analyses=not args.skip_analyses,
+                    )
                 else:
                     output = {
                         "publication": str(
-                            export_report(args.draft, args.output, revision=args.revision)
+                            export_report(
+                                args.draft,
+                                args.output,
+                                revision=args.revision,
+                                layout=args.layout,
+                                external_dir=args.external_dir,
+                                external_base_url=args.external_base_url,
+                                external_storage=args.external_storage,
+                            )
                         )
                     }
             print(json.dumps(output, ensure_ascii=False, sort_keys=True, allow_nan=False))
-            return 0 if output.get("valid", True) else 1
+            return 0 if output.get("valid", True) and output.get("all_matched", True) else 1
         if args.command == "inspect":
             inspection = inspect_record(args.record)
             print(json.dumps(inspection, ensure_ascii=False, sort_keys=True))

@@ -1,9 +1,7 @@
 ---
 import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
-import { familyLabels } from './familyLabels';
 
 const entry = Astro.locals.starlightRoute.entry;
-const experimental = entry.data.experimental;
 const article = entry.data.experiment_article;
 const formatDate = (date: string) => new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -37,22 +35,6 @@ const titleCase = (value: string) =>
   )
 }
 
-{
-  experimental && (
-    <aside class="page-label page-label--experimental" aria-label="Experimental feature record">
-      <div class="page-label__heading">
-        <strong>Experimental feature</strong>
-        <span class="page-label__badge">{titleCase(experimental.readiness)}</span>
-      </div>
-      <p>
-        Family: {familyLabels[experimental.family] ?? titleCase(experimental.family)}. Software readiness describes integration,
-        examples, and tests. It is not scientific evidence.
-      </p>
-      <a href={experimental.core_page}>Read the related Core contract</a>
-    </aside>
-  )
-}
-
 <style>
   .experiment-byline { margin-top: 1rem; color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
   .experiment-byline a { margin: 0; }
@@ -65,27 +47,6 @@ const titleCase = (value: string) =>
     background: color-mix(in srgb, var(--sl-color-accent-low) 48%, transparent);
     color: var(--sl-color-text);
     font-size: var(--sl-text-sm);
-  }
-
-  .page-label__heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .page-label__badge {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    padding: 0.12rem 0.52rem;
-    color: var(--sl-color-text-accent);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    line-height: 1.4;
-    text-transform: uppercase;
   }
 
   p {

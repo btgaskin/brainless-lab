@@ -1,0 +1,85 @@
+---
+title: NARMA-10
+description: Canonical 10th-order nonlinear autoregressive moving average benchmark with offline ridge readout.
+---
+
+## Nonlinear fading-memory benchmark
+
+`narma10` implements the standard Atiya–Parlos 10th-order nonlinear autoregressive
+moving average task for reservoir computing. Each trial generates an independent scalar
+input sequence $u(t) \sim \mathcal{U}(u_{\text{low}}, u_{\text{high}})$ (default
+$[0.0, 0.5]$) of length `horizon` (default `400`).
+
+The causal target sequence is computed from zero initial history ($y(t) = 0$ for
+$t \le 0$, $u(t) = 0$ for $t < 0$):
+
+$$y(t+1) = 0.3\, y(t) + 0.05\, y(t) \sum_{k=0}^{9} y(t-k) + 1.5\, u(t-9)\, u(t) + 0.1$$
+
+The task exposes one scalar receptor (`n_inputs = 1`), two effectors (`n_effectors = 2`)
+and one neural frame per world tick. `task.modulator` is strictly zero on every tick.
+
+## Offline target isolation and scoring
+
+Targets $y(t+1)$ are retained in trial metadata for offline scoring and never enter the
+online reservoir input. During an online simulation, the native `narma10_score` tracks
+$1 - \text{NRMSE}$ of effector 0 against $y$ after `washout` (default `50` ticks),
+without clipping negative scores.
+
+For standard reservoir-computing evaluation, record full trajectories with
+`ExecutionSpec(recording="rc_states")` and fit an offline ridge readout across
+independent whole trials using `decode_continuous()`.
+
+```python
+from brainlesslab import (
+    CompositionSpec,
+    EvaluationSpec,
+    ExecutionSpec,
+    NodeSpec,
+    TaskSpec,
+    decode_continuous,
+    simulate,
+)
+
+result = simulate(
+    CompositionSpec(
+        node=NodeSpec("esn", {"spectral_radius": 0.9, "leak_rate": 0.4}),
+        task=TaskSpec("narma10", {"horizon": 400, "washout": 50}),
+        count=64,
+    ),
+    evaluation=EvaluationSpec(
+        blocks=2, trials_per_block=20, construction_scope="block", root_seed=17
+    ),
+    execution=ExecutionSpec(recording="rc_states", recording_budget_bytes=64 * 1024 * 1024),
+)
+decoded = decode_continuous(
+    result.continuous_trials, fit_trials=8, val_trials=4, eval_trials=8
+)
+for block in decoded:
+    print(block.block_id, f"score={block.score:.3f}", f"nrmse={block.nrmse:.3f}")
+```
+
+`decode_continuous()` splits whole trials per fixed-wiring block, computes state
+standardisation on post-washout fit trials only, tunes ridge regularisation $\lambda$
+on validation trials only and evaluates unclipped $1 - \text{NRMSE}$ on held-out
+evaluation trials:
+
+$$\text{score} = 1 - \frac{\sqrt{\frac{1}{T}\sum_t (\hat{y}(t) - y(t))^2}}{\sigma_y}$$
+
+The declared upper bound is `1.0`. Values below zero remain unclipped; a shifted-target
+null (`compute_null=True`) shifts fit and validation targets while leaving evaluation
+targets untouched.
+
+## Options and checks
+
+| Option | Default | Constraint |
+| --- | --- | --- |
+| `horizon` | `400` | Integer `>= 2`; `horizon - washout >= 2` |
+| `washout` | `50` | Integer `>= 0` |
+| `input_low`, `input_high` | `0.0`, `0.5` | Finite with `input_low < input_high` |
+
+```bash
+uv run pytest python/tests/test_rc_benchmarks.py
+```
+
+Continue with [linear memory capacity](/benchmarks/tasks/linear-memory-capacity/) or
+[outcomes, calibration and uncertainty](/reference/analysis/).

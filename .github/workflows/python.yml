@@ -46,10 +46,28 @@ jobs:
           assert actual in ({'x64': ('x86_64','amd64'), 'arm64': ('arm64','aarch64')}[expected])"
       - name: Build Python distribution
         run: uv build
+      - name: Locate built wheel
+        run: >-
+          uv run python -c "import os, pathlib;
+          wheels = sorted(pathlib.Path('dist').glob('brainlesslab-*.whl'));
+          assert len(wheels) == 1, wheels;
+          open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8').write(
+          f'BRAINLESSLAB_TEST_WHEEL={wheels[0].resolve()}\n')"
       - name: CPU equations, runtime, records and offline analyses
-        env:
-          BRAINLESSLAB_TEST_WHEEL: ${{ github.workspace }}/dist/brainlesslab-0.4.0-py3-none-any.whl
-        run: uv run pytest -m "not metal"
+        run: uv run pytest -m "not metal and not cuda"
+      - name: Emit platform qualification receipt
+        run: >-
+          uv run python python/examples/qualify_platform.py
+          --backend cpu
+          --dtype float64
+          --skip-pytest
+          --wheel "${{ env.BRAINLESSLAB_TEST_WHEEL }}"
+          --output "artifacts/qualification-receipt-${{ matrix.os }}-${{ matrix.arch }}-cpu.json"
+      - name: Upload platform qualification receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualification-receipt-${{ matrix.os }}-${{ matrix.arch }}-cpu
+          path: artifacts/qualification-receipt-${{ matrix.os }}-${{ matrix.arch }}-cpu.json
       - name: Lint
         run: uv run ruff check python
       - name: Check formatting

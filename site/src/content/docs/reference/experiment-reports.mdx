@@ -153,29 +153,50 @@ Report commands check declarations without executing the command.
 A receipt does not prove arbitrary analysis code has no undeclared dependencies.
 Record this limit when it affects the reproduction claim.
 
-## Export parts and retention
+## Export parts, v2 reconstitution and retention
 
-| Part | Purpose |
+Version 2 publications (`format_version = 2`, `renderer_version = 3`, the default for
+`brainlesslab report export --layout v2`) keep Git repositories lean by storing
+specification bundles, local raster/CSV assets and manifest checksums within
+`LOCAL_PUBLICATION_LIMIT = 5 MiB` per revision, without committed `.zip` archives or
+duplicated base64 images.
+
+| Part (`format_version = 2`) | Purpose |
 | --- | --- |
-| `index.html` | Offline article with embedded figures, tables and styling |
-| `article.json` | Versioned article representation used by the website |
-| `core.zip` | Declared replication material, summaries, recipes and report sources |
-| `run-data-ID.zip` | Selected original run files with an additional archive inventory |
-| `analysis-data.zip` | Required original inputs selected by retained analysis receipts |
-| `authoring/` | Report specification and Markdown sources for review |
-| `release.json` | Part hashes, sizes, selection and reproduction capabilities |
+| `release.json` | Manifest, part hashes, sizes, tier/ordering metadata, `reconstitution` spec and optional `external_artefacts` |
+| `article.json` | Versioned article representation referencing relative `assets/*` (standalone `index.html` is generated on build) |
+| `authoring/` | `report.toml` and `report.md` sources for review |
+| `assets/` | Validated raster figures and CSV tables |
+| `spec-bundle/` | Submitted plans, resolved settings, calibration signatures, compact summaries and analysis receipts/scripts |
 
-The core retains available submitted plans, resolved settings, captured source and
-lockfile, actual execution environment, seed definitions and tables, calibration
-dependencies, summaries and attempted-unit identities. New v3 records also retain
-execution settings, declared inputs and the reproduction helper. Analysis dependencies
-declared as retained are included. Full trial values and bulky recordings belong in
-selected run-data supplements. Inputs declared as retained by an analysis are packaged
-in `analysis-data.zip`; the core binds their hashes. The publication validator requires
-that supplement whenever those dependencies are declared.
-The core also retains the renderer's complete package source closure, lockfile and
-actual environment. Publication validation regenerates the article with trusted code;
-it never executes a renderer submitted in the archive.
+Optional bulky replication archives (full trial tables or recordings) can be exported
+separately with `--external-dir`, `--external-base-url` and `--external-storage`
+(`github-release`, `r2` or `zenodo`), pinned in `release.json` by HTTPS URL, byte count
+and SHA-256 and verified with `python -m brainlesslab.publications check --verify-external`.
+
+Re-execute a `format_version = 2` publication locally and verify pinned block summaries
+deterministically with:
+
+```bash
+uv run brainlesslab report reconstitute research/reports/REPORT_ID/vN --output reconstituted
+```
+
+Pass `--verify-only` to validate the publication bundle without running simulations, or
+`--skip-analyses` to verify plan reconstitution without re-running custom analysis
+scripts.
+
+Earlier `format_version = 1` revisions (`--layout v1`, capped at **25 MiB per revision**)
+remain supported for read-only verification and retain self-contained `core.zip`,
+`run-data-ID.zip`, `analysis-data.zip`, `index.html`, `article.json`, `authoring/` and
+`release.json` parts.
+
+The core or specification bundle retains available submitted plans, resolved settings,
+captured source metadata or lockfile hashes, execution environment, seed definitions,
+calibration dependencies, summaries and attempted-unit identities. New v3 records also
+retain execution settings, declared inputs and the reproduction helper. Analysis
+dependencies declared as retained are bound by SHA-256. Publication validation
+regenerates the article with trusted code; it never executes a renderer submitted in the
+publication.
 
 Published-run receipts are projections of originals. They list included and omitted
 artefacts and hashes under their own format. They do not pretend to be complete original
@@ -188,11 +209,6 @@ Keep irreplaceable observations or external inputs when a result depends on them
 Choose optional retention deliberately. Explain the reason, exact regeneration
 procedure and checks or alternative analyses that omission prevents. Export never
 silently drops a required dependency.
-
-The total of every submitted regular file must be at most **25 MiB per revision**.
-HTML, archives, authoring files, `article.json` and `release.json` all count. Repeated
-bytes count in every file containing them. Splitting archives adds no allowance.
-Oversized exports return a per-file breakdown; local workspaces can be larger.
 
 ## Reproduction capabilities
 
@@ -247,10 +263,11 @@ receipts are retained truthfully. A numerical comparison does not set `reanalysi
 
 ## Presentation and figure loading
 
-New reports use renderer version 2 for section navigation, readable tables and
-figures with declared dimensions. The trusted validator continues to regenerate
-version 1 publications with their original renderer rules. Export a new revision
-when changing a report's presentation; earlier revisions retain their original bytes.
+New `format_version = 2` publications use renderer version 3, referencing local
+`assets/*` directly while generating standalone offline HTML on site or local build.
+The trusted validator continues to regenerate `format_version = 1` publications with
+renderer version 2. Export a new revision when changing a report's presentation;
+earlier revisions retain their original bytes.
 
 Custom figures can use the shared `brainlesslab.report_style` module:
 

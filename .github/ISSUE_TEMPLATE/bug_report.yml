@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a reproducible software, numerical or CLI issue in BrainlessLab.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Use a small development plan or standalone script to reproduce the issue.
+        Do not include sealed evaluation data or unredacted private paths.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: State what went wrong and which component is affected.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Provide the exact command, Python snippet or version-4 Plan TOML.
+      placeholder: |
+        uv run brainlesslab check python/plans/delayed-cue.toml
+        uv run brainlesslab run python/plans/delayed-cue.toml --root /tmp/repro
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Expected and observed behaviour
+      description: Include the traceback, exit code, or relevant output from `brainlesslab inspect`.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and numerical policy
+      description: List OS, CPU/GPU architecture, Python version, Quadrants version, backend and `NumericalPolicy`.
+      placeholder: |
+        - OS / arch: macOS arm64 / Linux x86_64
+        - Python: 3.12.x
+        - BrainlessLab commit or version: 0.4.0
+        - Backend and policy: CPU float64 / Metal float32 / CUDA float32
+    validations:
+      required: true

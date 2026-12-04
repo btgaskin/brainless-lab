@@ -1,0 +1,86 @@
+---
+title: Linear memory capacity
+description: Jaeger linear memory capacity benchmark measuring lag-by-lag input reconstruction.
+---
+
+## Linear short-term memory curve
+
+`linear_memory_capacity` implements Jaeger's linear short-term memory capacity task.
+Each trial draws an independent i.i.d. scalar drive
+$u(t) \sim \mathcal{U}(u_{\text{low}}, u_{\text{high}})$ (default $[-1.0, 1.0]$) for
+`horizon` ticks (default `400`).
+
+The task declares one receptor (`n_inputs = 1`), two effectors (`n_effectors = 2`) and
+one neural frame per world tick. `task.modulator` is strictly zero on every tick.
+
+Offline evaluation fits a multi-output ridge regression readout from post-washout
+reservoir states to delayed input targets $u(t - k)$ for lags $k = 1, \dots, K$
+(`max_lag`, default `32`). Memory capacity is the sum of squared Pearson correlations
+across lags:
+
+$$MC = \sum_{k=1}^{K} r^2\!\left(u(t - k),\, \hat{y}_k(t)\right)$$
+
+Each per-lag $r^2(k)$ is bounded in $[0, 1]$, so the declared upper bound is
+`float(max_lag)` (32.0 at the default `max_lag=32`). For an $N$-node linear reservoir,
+theoretical capacity cannot exceed $N$.
+
+## Record states and decode offline
+
+During online execution without offline readout, the native `memory_capacity` scalar
+tracks the lag-1 squared correlation of effector 0 with $u(t-1)$. For full multi-lag
+Jaeger memory capacity, record reservoir states with `recording="rc_states"` and run
+`decode_continuous()`.
+
+```python
+from brainlesslab import (
+    CompositionSpec,
+    EvaluationSpec,
+    ExecutionSpec,
+    NodeSpec,
+    TaskSpec,
+    decode_continuous,
+    simulate,
+)
+
+result = simulate(
+    CompositionSpec(
+        node=NodeSpec("esn", {"spectral_radius": 0.9, "leak_rate": 1.0}),
+        task=TaskSpec("linear_memory_capacity", {"horizon": 400, "washout": 50, "max_lag": 32}),
+        count=64,
+    ),
+    evaluation=EvaluationSpec(
+        blocks=2, trials_per_block=20, construction_scope="block", root_seed=19
+    ),
+    execution=ExecutionSpec(recording="rc_states", recording_budget_bytes=64 * 1024 * 1024),
+)
+decoded = decode_continuous(
+    result.continuous_trials, fit_trials=8, val_trials=4, eval_trials=8
+)
+for block in decoded:
+    print(block.block_id, f"MC={block.memory_capacity:.2f}", "first 4 lags:", [round(v, 3) for v in block.per_lag_r2[:4]])
+```
+
+`decode_continuous()` enforces whole-trial splitting per fixed-wiring block, starts
+scoring at `max(washout, max_lag)`, standardises features on fit trials only, tunes
+ridge regularisation $\lambda$ on validation trials only and reports both total
+`memory_capacity` and the `per_lag_r2` decay curve over held-out evaluation trials.
+Independent wiring blocks remain the inferential unit; time steps within one trial do
+not create additional independent samples.
+
+## Options and checks
+
+| Option | Default | Constraint |
+| --- | --- | --- |
+| `horizon` | `400` | Integer `>= 2`; `horizon - max(washout, max_lag) >= 2` |
+| `washout` | `50` | Integer `>= 0` |
+| `max_lag` | `32` | Integer `>= 1` |
+| `input_low`, `input_high` | `-1.0`, `1.0` | Finite with `input_low < input_high` |
+
+```bash
+uv run pytest python/tests/test_rc_benchmarks.py
+```
+
+These tests include an analytical shift-register check verifying exact saturation of
+Jaeger memory capacity and leakage checks across fit, validation and evaluation splits.
+Continue with [NARMA-10](/benchmarks/tasks/narma10/) or
+[outcomes, calibration and uncertainty](/reference/analysis/).

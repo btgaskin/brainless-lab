@@ -5,7 +5,7 @@ description: Choose a declared binary task and test its shortcuts before interpr
 
 ## Which question does each probe ask?
 
-The capacity library contains 64 development cells across delayed cue and six
+The capacity library contains 72 development cells across delayed cue and six
 additional task families. They share binary responses but differ in the observations
 that make the answer recoverable.
 
@@ -17,7 +17,7 @@ that make the answer recoverable.
 | [Evidence accumulation](/benchmarks/probes/evidence/) | Recover the majority of a pulse stream | 9 |
 | [Context integration](/benchmarks/probes/context/) | Select the relevant evidence stream | 36 |
 | [Temporal order](/benchmarks/probes/order/) | Distinguish A–B from B–A | 3 |
-| [Reversal adaptation](/benchmarks/probes/reversal/) | Adjust after a hidden mapping changes | 1 |
+| [Reversal adaptation](/benchmarks/probes/reversal/) | Adjust after hidden mapping changes | 9 |
 
 ```python
 from collections import Counter
@@ -28,7 +28,7 @@ print(len(cells))
 print(dict(Counter(cell.task for cell in cells)))
 ```
 
-Expect 64 and the counts above. Each preset stores an ID, task kind, complete
+Expect 72 and the counts above. Each preset stores an ID, task kind, complete
 task options and horizon. It is a difficulty cell, not an independent sample.
 
 ## Start with one declared cell
@@ -39,8 +39,8 @@ Then compare native response accuracy with references that expose shortcuts:
 persistent input, last observation, constant choice or observation-based oracle.
 
 Binary chance is 0.5. Scores below chance retain negative null-adjusted values.
-The reversal outcome uses its post-change window; it is not the average accuracy
-of every round.
+The reversal outcome averages accuracy over all declared post-reversal windows;
+it is not the average accuracy of every round.
 
 These are available experimental tasks, not a confirmed capacity assessment.
 The [historical planned study](/benchmarks/probes/study/) retains its own source

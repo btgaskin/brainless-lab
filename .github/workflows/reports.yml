@@ -53,6 +53,13 @@ jobs:
               submitted = {p.relative_to(target): p.read_bytes() for p in target.rglob('*') if p.is_file()}
               if original != submitted:
                   raise SystemExit('Accepted report revisions are immutable. Submit a new revision.')
+          for release in incoming.glob('*/v*/release.json'):
+              directory = release.parent
+              relative = directory.relative_to(incoming)
+              if not (base / relative).exists():
+                  zips = [p.relative_to(incoming).as_posix() for p in directory.rglob('*.zip') if p.is_file()]
+                  if zips:
+                      raise SystemExit(f'New report revisions cannot commit .zip archives: {zips}')
           if has_reports and not Path('trusted/python/src/brainlesslab/publications.py').is_file():
               raise SystemExit('Merge trusted publication validator support before submitting reports using the new format.')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
@@ -65,4 +72,4 @@ jobs:
       - name: Validate package bytes and regenerate the submitted presentation
         if: steps.preflight.outputs.has_reports == 'true'
         working-directory: trusted
-        run: uv run --locked --extra reports python -m brainlesslab.publications check ../submitted/research/reports
+        run: uv run --locked --extra reports python -m brainlesslab.publications check --verify-external ../submitted/research/reports

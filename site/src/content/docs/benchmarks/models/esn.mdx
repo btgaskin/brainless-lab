@@ -1,0 +1,89 @@
+---
+title: ESN
+description: Fixed-weight leaky tanh Echo State Network with exact spectral-radius scaling.
+---
+
+## Role as an unplastic baseline
+
+The Echo State Network (`esn`) is a purely unplastic, continuous-state rate reservoir.
+It provides a canonical fixed-weight comparator alongside plastic spiking models such as
+[Falandays](/benchmarks/models/falandays/), [SORN](/benchmarks/models/sorn/),
+[LIF](/benchmarks/models/lif/) and [R-STDP](/benchmarks/models/rstdp/).
+`learn_on` is permanently `False`, so `freeze_weights` and `freeze_plasticity`
+interventions are rejected at plan resolution as no-ops.
+
+```python
+from brainlesslab import CompositionSpec, NodeSpec, TaskSpec, profile, resolve
+
+resolved = resolve(profile(CompositionSpec(
+    node=NodeSpec("esn", parameters={"spectral_radius": 0.95, "leak_rate": 0.3}),
+    task=TaskSpec("delayed_cue"),
+    count=32,
+)))
+print(resolved.targets[0].model_config)
+```
+
+Expect an `ESNConfig` containing the declared spectral radius, leak rate and defaults.
+Resolution checks every parameter before device allocation.
+
+## Equations and construction
+
+Recurrent weights are drawn from a standard normal distribution masked by
+`connectivity` (or dense when `connectivity=1.0`). When `spectral_radius > 0` and the
+raw matrix has positive spectral radius $\rho_0$, the weights are scaled to exact
+spectral radius $\rho$:
+
+$$W = \frac{\rho}{\rho_0} W_{\text{raw}}$$
+
+Setting `spectral_radius=0.0` sets $W = 0$. Sensory weights draw uniformly from
+$[-1, 1]$ inside the input mask and scale by `input_scale`. Node biases draw uniformly
+from $[-1, 1]$ and scale by `bias_scale`. Initial state $x(0)$ is zero.
+
+At each step, the model copies $x(t-1)$, computes destination-owned ordered sums over
+recurrent and external inputs, and applies a leaky $\tanh$ update:
+
+$$x_i(t) = (1 - \alpha) x_i(t-1) + \alpha \tanh\!\left(\sum_j W_{ij} x_j(t-1) + \sum_r W^{\text{in}}_{ir} u_r(t) + b_i + \sigma \xi_i(t)\right)$$
+
+where $\alpha$ is `leak_rate` and $\sigma$ is `noise_std`. Noise is generated only when
+`noise_std > 0`.
+
+Effector values map the masked mean reservoir activity from $[-1, 1]$ into $[0, 1]$:
+
+$$e_m(t) = \frac{1}{2}\left(1 + \frac{\sum_i M^{\text{out}}_{mi} x_i(t)}{\sum_i M^{\text{out}}_{mi}}\right)$$
+
+An empty effector mask returns `0.5`. Finite output values are clamped to $[0, 1]$;
+any non-finite pre-activation, state or effector latches `finite = 0` until trial reset.
+
+## `ESNConfig` parameters
+
+| Parameter | Default | Constraint | Role |
+| --- | --- | --- | --- |
+| `spectral_radius` | `0.95` | `>= 0` | Target spectral radius $\rho$ of $W$ |
+| `leak_rate` | `0.3` | `(0, 1]` | Leaky integration rate $\alpha$ |
+| `input_scale` | `1.0` | `>= 0` | Scale factor for input weights |
+| `bias_scale` | `0.0` | `>= 0` | Scale factor for per-node bias $b_i$ |
+| `connectivity` | `0.1` | `(0, 1]` | Recurrent connection density |
+| `noise_std` | `0.0` | `>= 0` | Additive Gaussian drive standard deviation $\sigma$ |
+| `port_mode` | `"fixed_degree"` | `"fixed_degree"` or `"bernoulli"` | Receptor and effector wiring mode |
+| `port_degree` | `6` | `>= 1` | Connections per port under `"fixed_degree"` |
+| `port_prob` | `0.1` | `[0, 1]` | Connection probability under `"bernoulli"` |
+| `learn_on` | `False` | Must be `False` | Unplastic baseline guard |
+
+## Interventions, reset and checks
+
+`lesion_nodes` permanently pins selected nodes to $x_i(t) = 0$ until reset.
+`lesion_weights` zeroes selected recurrent entries in $W$. Full trial reset restores
+$x_0$, $W_0$, lesion masks and finite flags.
+
+```bash
+uv run pytest python/tests/test_esn.py
+```
+
+These tests check NumPy equation parity in `float64` and `float32`, exact
+spectral-radius scaling, deterministic construction, reset ownership, batch independence
+and finite failure latching. They establish implementation conformance, not task
+competence.
+
+Continue with [NARMA-10](/benchmarks/tasks/narma10/),
+[linear memory capacity](/benchmarks/tasks/linear-memory-capacity/) or
+[LIF](/benchmarks/models/lif/).

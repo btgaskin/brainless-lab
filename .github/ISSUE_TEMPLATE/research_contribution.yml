@@ -1,0 +1,62 @@
+name: Research contribution
+description: Submit or discuss an experimental study, replication or analysis record for maintainer review.
+labels: ["research"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Only a human maintainer accepts research contributions into `research/`.
+        A linked maintainer replay is a reproduction check, not an additional independent result.
+  - type: input
+    id: study_title
+    attributes:
+      label: Study or contribution title
+      description: Short descriptive title matching the submitted plan or workspace.
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence_state
+    attributes:
+      label: Declared evidence state
+      options:
+        - planned
+        - exploratory
+        - tuned
+        - frozen
+        - confirmed
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Scientific question and scope
+      description: State the hypothesis, models (`NodeSpec`), tasks (`TaskSpec`), null baselines and permitted conclusions.
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Protocol, seed partitions and inferential units
+      description: Describe independent blocks or trials, disjoint calibration/development/confirmation seeds, and `NumericalPolicy`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safeguards
+    attributes:
+      label: Scientific safeguards checklist
+      options:
+        - label: Calibration, development and confirmation seeds are disjoint.
+          required: true
+        - label: Sealed evaluation data were not inspected during planning, tuning or debugging.
+          required: true
+        - label: Records pass `brainlesslab inspect` and retain `task_outcome` key, raw value, normalised value, scoring window and calibration status.
+          required: true
+        - label: Signed null-adjusted scores are unclipped and independent blocks or trials are used as inferential units.
+          required: true
+        - label: No accepted contribution directory under `research/` or reference fixture under `test/fixtures/` was modified.
+          required: true
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Pull request or record reference
+      description: Link the PR, plan path, or record manifest and any caveats.

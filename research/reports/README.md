@@ -1,31 +1,36 @@
 # Published experiment reports
 
-Submit new immutable revisions under `REPORT_ID/vN/`, with a positive integer
-revision and a lowercase kebab-case report ID. Use `brainlesslab report export`
-to prepare the directory. The total submitted revision, including duplicated
-files and archives, must be at most 25 MiB.
+Submit new immutable revisions under `REPORT_ID/vN/`, with a positive integer revision and a
+lowercase kebab-case report ID. Use `brainlesslab report export` to prepare the directory.
 
-Each revision includes its authoring sources, `article.json`, standalone
-`index.html`, `core.zip`, declared supplements and `release.json`. The manifest
-inventories every file except itself. The trusted renderer regenerates the
-presentation from the package's retained inputs before accepting its HTML.
+New revisions use `format_version = 2` (`renderer_version = 3`). Local Git artefacts must stay
+within 5 MiB per revision and cannot contain `.zip` archives, `seeds.csv`, `trials.csv`,
+`package-source.zip`, `uv.lock`, or committed standalone `index.html`.
 
-Only a human maintainer accepts a contribution by reviewing and merging its PR.
-Acceptance does not establish a successful simulation rerun or scientific
-confirmation. Existing accepted directories remain unchanged; publish a new
-revision for corrections.
+Each v2 revision contains:
 
-The report-only PR job reads submitted files as data and uses the validator and
-locked dependencies from the base revision. New renderer or schema support must
-land before reports that require it. Neither submitted analysis code nor archived
-simulation source runs during publication checks.
+- `release.json` — manifest, presentation metadata, capabilities, reconstitution spec, local
+  SHA-256 inventory and optional pinned `external_artefacts`;
+- `article.json` — trusted rendered article referencing relative `assets/` paths;
+- `authoring/` — `report.toml` and `report.md`;
+- `assets/` — raster figures and CSV tables;
+- `spec-bundle/` — workspace index, `REPRODUCE.md`, per-run submitted plans, resolved configs,
+  original record manifests, receipts, summaries, optional calibrations, analysis receipts and
+  scripts, and declared notes.
 
-The existing Astro/Starlight and Cloudflare Pages site serves articles at
-`/reports/REPORT_ID/vN/`, latest-revision links at `/reports/REPORT_ID/`, and
-declared HTML, ZIP and manifest downloads at `/report-downloads/REPORT_ID/vN/`.
-Authoring sources do not become independent public site assets. The catalogue
-and Pagefind search show the latest revision by default; older revision URLs
-remain available.
+Standalone offline HTML is generated on demand via `brainlesslab.reports.render_standalone_html`
+or during the website build. Bulk tables and seeds can be regenerated locally with
+`brainlesslab report reconstitute` or pinned via HTTPS `external_artefacts`.
 
-See the maintained [sharing guide](../../site/src/content/docs/handbook/share-results.mdx)
-for the commands, retention decisions and review checks.
+Only a human maintainer accepts a contribution by reviewing and merging its pull request.
+Acceptance does not establish a successful simulation rerun or scientific confirmation.
+Existing accepted directories remain unchanged; publish a new revision for corrections.
+
+The report pull-request workflow reads submitted files as data and validates them with the
+trusted validator from the base revision, including `--verify-external` for any pinned external
+archives. Neither submitted analysis scripts nor archived simulation code executes during
+publication checks.
+
+See [research/README.md](../README.md) and the maintained
+[sharing guide](../../site/src/content/docs/handbook/share-results.mdx) for commands and
+review checks.

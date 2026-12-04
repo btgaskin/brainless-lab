@@ -1,5 +1,6 @@
 ---
 // Preserve the former catalogue address with one public article listing.
+const canonical = new URL('/research/', Astro.site ?? 'https://brainless-lab.com').href;
 ---
 <!doctype html>
 <html lang="en">
@@ -7,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
     <meta http-equiv="refresh" content="0;url=/research/" />
-    <link rel="canonical" href="/research/" />
+    <link rel="canonical" href={canonical} />
     <title>Research articles | BrainlessLab</title>
   </head>
   <body><p><a href="/research/">Read the research articles</a>.</p></body>

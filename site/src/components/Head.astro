@@ -1,14 +1,88 @@
 ---
 import DefaultHead from '@astrojs/starlight/components/Head.astro';
+import { loadPublications } from '../lib/reports';
 
 const entryId = Astro.locals.starlightRoute.entry.id;
 const isHome = !entryId || entryId === 'index';
-const routeId = !entryId || entryId === '404' ? 'index' : entryId;
-const ogImage = new URL(`/og/${routeId}.png`, Astro.site ?? Astro.url.origin).href;
+const is404 = entryId === '404';
+const routeId = !entryId || is404 ? 'index' : entryId;
+const siteOrigin = (Astro.site ?? new URL('https://brainless-lab.com')).origin;
+const pageUrl = new URL(Astro.url.pathname, siteOrigin).href;
+const ogImage = new URL(`/og/${routeId}.png`, siteOrigin).href;
 const imageUrl = isHome ? `${ogImage}?v=0.4.0-neurons` : ogImage;
 const imageAlt = isHome
   ? 'BrainlessLab. Build a neuron. Explore what happens when neurons interact. Neuron microscopy beside the title.'
   : `${Astro.locals.starlightRoute.entry.data.title} — BrainlessLab`;
+
+const reportMatch = entryId.match(/^reports\/([a-z0-9-]+)\/v([1-9]\d*)$/);
+const matchedReport = reportMatch
+  ? loadPublications().find((report) => report.id === reportMatch[1] && report.revision === Number(reportMatch[2]))
+  : undefined;
+
+const jsonLd = is404
+  ? undefined
+  : matchedReport
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'ScholarlyArticle',
+        headline: matchedReport.article.title,
+        description: matchedReport.summary || matchedReport.article.description,
+        url: pageUrl,
+        image: imageUrl,
+        version: `v${matchedReport.revision}`,
+        author: matchedReport.article.authors.map((name) => ({ '@type': 'Person', name })),
+        keywords: [...new Set([...matchedReport.article.tags, ...matchedReport.article.models, ...matchedReport.article.tasks])],
+        isPartOf: {
+          '@type': 'WebSite',
+          name: 'BrainlessLab',
+          url: siteOrigin,
+        },
+        isBasedOn: {
+          '@type': 'SoftwareSourceCode',
+          name: 'BrainlessLab',
+          codeRepository: 'https://github.com/btgaskin/brainless-lab',
+        },
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': ['SoftwareApplication', 'SoftwareSourceCode'],
+        name: 'BrainlessLab',
+        applicationCategory: 'ScientificApplication',
+        operatingSystem: 'macOS, Linux, Windows',
+        programmingLanguage: 'Python',
+        license: 'https://opensource.org/licenses/MIT',
+        url: siteOrigin,
+        codeRepository: 'https://github.com/btgaskin/brainless-lab',
+        description:
+          'Open-source Python and Quadrants simulation framework for reservoir computing, spiking neural networks (Falandays and SORN), and local homeostatic and STDP plasticity benchmarks.',
+        keywords: [
+          'reservoir computing',
+          'spiking neural networks',
+          'homeostatic plasticity',
+          'STDP',
+          'SORN',
+          'Falandays',
+          'computational neuroscience',
+        ],
+        author: [
+          { '@type': 'Person', name: 'Ben Gaskin' },
+          { '@type': 'Person', name: 'Polyphony Bruna' },
+          { '@type': 'Person', name: 'Ian Jackson' },
+          { '@type': 'Person', name: "William O'Hearn" },
+        ],
+        funder: {
+          '@type': 'Organization',
+          name: 'John Templeton Foundation',
+          url: 'https://www.templeton.org',
+        },
+        sponsor: {
+          '@type': 'Organization',
+          name: 'Diverse Intelligences Summer Institute',
+          url: 'https://disi.org',
+        },
+      };
+
+const jsonLdHtml = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : undefined;
 ---
 
 <DefaultHead />
@@ -20,3 +94,4 @@ const imageAlt = isHome
 <meta property="og:image:alt" content={imageAlt} />
 <meta name="twitter:image" content={imageUrl} />
 <meta name="twitter:image:alt" content={imageAlt} />
+{jsonLdHtml && <script type="application/ld+json" set:html={jsonLdHtml} />}
